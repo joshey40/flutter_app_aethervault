@@ -6,6 +6,7 @@ import '../../../../../services/localization_service.dart';
 import '../../../../../services/life_counter/lifecounter_model.dart';
 import 'commander_adjust_box.dart';
 import 'hold_repeat_ink_well.dart';
+import '../../../../theme/pixel_grid.dart';
 
 class _PanelColorOption {
   final String key;
@@ -501,18 +502,13 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                       child: Padding(
                                                         padding:
                                                             const EdgeInsets.symmetric(
-                                                              vertical: 6.0,
+                                                              vertical: 2.0,
                                                             ),
                                                         child: Text(
                                                           '+',
-                                                          style: Theme.of(context)
-                                                              .textTheme
-                                                              .titleMedium
-                                                              ?.copyWith(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
+                                                          style: Theme.of(
+                                                            context,
+                                                          ).textTheme.bodySmall,
                                                         ),
                                                       ),
                                                     ),
@@ -530,18 +526,13 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                       child: Padding(
                                                         padding:
                                                             const EdgeInsets.symmetric(
-                                                              vertical: 6.0,
+                                                              vertical: 2.0,
                                                             ),
                                                         child: Text(
                                                           '-',
-                                                          style: Theme.of(context)
-                                                              .textTheme
-                                                              .titleMedium
-                                                              ?.copyWith(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                              ),
+                                                          style: Theme.of(
+                                                            context,
+                                                          ).textTheme.bodySmall,
                                                         ),
                                                       ),
                                                     ),
@@ -553,12 +544,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                           Center(
                                             child: Text(
                                               '${widget.commanderTax}',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleMedium
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.titleMedium,
                                             ),
                                           ),
                                         ],
@@ -596,7 +584,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                               context,
                                             ).textTheme.titleMedium?.color,
                                             semanticLabel: appLocalizations
-                                                .translate('lifecounter.monarch'),
+                                                .translate(
+                                                  'lifecounter.monarch',
+                                                ),
                                           ),
                                           const SizedBox(width: 6),
                                         ],
@@ -612,14 +602,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                         '${widget.index + 1}',
                                                       )
                                                 : widget.playerName,
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleMedium
-                                                ?.copyWith(
-                                                  fontWeight: widget.isMonarch
-                                                      ? FontWeight.bold
-                                                      : null,
-                                                ),
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.titleMedium,
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
@@ -669,16 +654,16 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                           .textTheme
                                                           .titleLarge
                                                           ?.copyWith(
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontSize: 20,
-                                                            color: Theme.of(context)
-                                                                .colorScheme
-                                                                .onSurface
-                                                                .withAlpha(
-                                                                  (0.7 * 255)
-                                                                      .round(),
-                                                                ),
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .onSurface
+                                                                    .withAlpha(
+                                                                      (0.7 * 255)
+                                                                          .round(),
+                                                                    ),
                                                           ),
                                                     ),
                                                   ),
@@ -705,16 +690,16 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                           .textTheme
                                                           .titleLarge
                                                           ?.copyWith(
-                                                            fontWeight:
-                                                                FontWeight.bold,
-                                                            fontSize: 20,
-                                                            color: Theme.of(context)
-                                                                .colorScheme
-                                                                .onSurface
-                                                                .withAlpha(
-                                                                  (0.7 * 255)
-                                                                      .round(),
-                                                                ),
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .onSurface
+                                                                    .withAlpha(
+                                                                      (0.7 * 255)
+                                                                          .round(),
+                                                                    ),
                                                           ),
                                                     ),
                                                   ),
@@ -726,19 +711,19 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                       ),
                                       Center(
                                         child: IgnorePointer(
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Text(
-                                              '${widget.life}',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .displayLarge
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 48,
-                                                  ),
-                                              textAlign: TextAlign.center,
-                                            ),
+                                          child: PixelFitText(
+                                            '${widget.life}',
+                                            styles: [
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.displayLarge!,
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.headlineMedium!,
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge!,
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -763,8 +748,6 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                             color: _tempDelta > 0
                                                 ? Colors.green
                                                 : Colors.red,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
                                           ),
                                     ),
                                   ),
@@ -848,18 +831,13 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                               padding:
                                                                   const EdgeInsets.symmetric(
                                                                     vertical:
-                                                                        6.0,
+                                                                        2.0,
                                                                   ),
                                                               child: Text(
                                                                 '+',
-                                                                style: Theme.of(context)
-                                                                    .textTheme
-                                                                    .titleMedium
-                                                                    ?.copyWith(
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .bold,
-                                                                    ),
+                                                                style: Theme.of(
+                                                                  context,
+                                                                ).textTheme.bodySmall,
                                                               ),
                                                             ),
                                                           ),
@@ -880,18 +858,13 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                               padding:
                                                                   const EdgeInsets.symmetric(
                                                                     vertical:
-                                                                        6.0,
+                                                                        2.0,
                                                                   ),
                                                               child: Text(
                                                                 '-',
-                                                                style: Theme.of(context)
-                                                                    .textTheme
-                                                                    .titleMedium
-                                                                    ?.copyWith(
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .bold,
-                                                                    ),
+                                                                style: Theme.of(
+                                                                  context,
+                                                                ).textTheme.bodySmall,
                                                               ),
                                                             ),
                                                           ),
@@ -903,13 +876,9 @@ class _PlayerPanelState extends State<PlayerPanel> {
                                                 Center(
                                                   child: Text(
                                                     '${widget.partnerTax}',
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .titleMedium
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                        ),
+                                                    style: Theme.of(
+                                                      context,
+                                                    ).textTheme.titleMedium,
                                                   ),
                                                 ),
                                               ],
@@ -1132,12 +1101,7 @@ class _CounterCell extends StatelessWidget {
                   child: Icon(definition.icon, size: 16),
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  '$value',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.bold),
-                ),
+                Text('$value', style: Theme.of(context).textTheme.labelLarge),
               ],
             ),
           ),

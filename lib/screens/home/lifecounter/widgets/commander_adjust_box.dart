@@ -50,11 +50,10 @@ class CommanderAdjustBox extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.topCenter,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6.0),
+                            padding: const EdgeInsets.symmetric(vertical: 2.0),
                             child: Text(
                               '+',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
                         ),
@@ -67,11 +66,10 @@ class CommanderAdjustBox extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.bottomCenter,
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6.0),
+                            padding: const EdgeInsets.symmetric(vertical: 2.0),
                             child: Text(
                               '-',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
                         ),
@@ -83,9 +81,7 @@ class CommanderAdjustBox extends StatelessWidget {
               Center(
                 child: Text(
                   '$value',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
             ],

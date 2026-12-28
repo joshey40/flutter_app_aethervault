@@ -180,18 +180,10 @@ class _SearchPageState extends State<SearchPage> {
       child: DropdownMenu<T>(
         initialSelection: initialValue,
         expandedInsets: EdgeInsets.zero,
-        textStyle: textTheme.bodyMedium,
+        textStyle: textTheme.bodySmall,
         leadingIcon: Icon(icon, size: 18, color: colorScheme.primary),
-        trailingIcon: Icon(
-          Icons.keyboard_arrow_down,
-          size: 20,
-          color: colorScheme.primary,
-        ),
-        selectedTrailingIcon: Icon(
-          Icons.keyboard_arrow_up,
-          size: 20,
-          color: colorScheme.primary,
-        ),
+        // The arrow would leave too little room for the label.
+        showTrailingIcon: false,
         inputDecorationTheme: InputDecorationTheme(
           isDense: true,
           filled: true,
@@ -202,11 +194,7 @@ class _SearchPageState extends State<SearchPage> {
           ),
           prefixIconConstraints: const BoxConstraints(
             minWidth: 26,
-            minHeight: 22,
-          ),
-          suffixIconConstraints: const BoxConstraints(
-            minWidth: 26,
-            minHeight: 22,
+            minHeight: 44,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
@@ -237,9 +225,7 @@ class _SearchPageState extends State<SearchPage> {
               (v) => DropdownMenuEntry<T>(
                 value: v,
                 label: labelBuilder(v),
-                style: MenuItemButton.styleFrom(
-                  textStyle: textTheme.bodyMedium,
-                ),
+                style: MenuItemButton.styleFrom(textStyle: textTheme.bodySmall),
               ),
             )
             .toList(),
@@ -390,7 +376,6 @@ class _SearchPageState extends State<SearchPage> {
             children: [
               Text(
                 '${appLocalizations.translate('search.results')}: ${_results.length}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(width: 16.0),
               if (_isLoading)

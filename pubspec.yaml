@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   crypto: ^3.0.3
-  google_fonts: ^9.0.0
   http: ^1.1.0
   path_provider: ^2.1.6
   shared_preferences: ^2.5.3
@@ -40,4 +39,17 @@ flutter:
   assets:
     - lib/l10n/
     - assets/icons/
+    - assets/fonts/OFL-DepartureMono.txt
+    - assets/fonts/OFL-Jersey15.txt
+    - assets/fonts/OFL-Tiny5.txt
     # compact scryfall asset removed
+  fonts:
+    - family: Tiny5
+      fonts:
+        - asset: assets/fonts/Tiny5-Regular.ttf
+    - family: Departure Mono
+      fonts:
+        - asset: assets/fonts/DepartureMono-Regular.otf
+    - family: Jersey 15
+      fonts:
+        - asset: assets/fonts/Jersey15-Regular.ttf

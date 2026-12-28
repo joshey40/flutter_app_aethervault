@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dart:math' as math;
 
 import '../../../../services/localization_service.dart';
+import '../../../../theme/pixel_grid.dart';
 
 Future<void> showRandomPicker(
   BuildContext context, {
@@ -249,7 +250,7 @@ Widget _diceButton(
           child: _PolygonIcon(forValue: value, useOnPrimary: true),
         ),
         const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(label, textAlign: TextAlign.center),
       ],
     ),
   );
@@ -270,18 +271,11 @@ Widget _polygonBadge(String value, String display, {Color? textColor}) {
                   textColor ??
                   Theme.of(ctx).textTheme.headlineLarge?.color ??
                   Theme.of(ctx).colorScheme.onSurface;
-              final fontSize = display.length > 7
-                  ? 34.0
-                  : display.length > 4
-                  ? 48.0
-                  : 64.0;
+              final grid = PixelGrid.of(ctx);
               return Text(
                 display,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
+                style: (display.length > 4 ? grid.title : grid.display)
+                    .copyWith(color: color),
               );
             },
           ),

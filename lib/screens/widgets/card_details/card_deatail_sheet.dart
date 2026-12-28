@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../services/card_database/database.dart';
 import '../../../../services/localization_service.dart';
 import '../../../../services/scryfall_symbol_service.dart';
+import '../../../theme/pixel_grid.dart';
 
 // =============================================================================
 // Card detail sheet
@@ -316,7 +317,7 @@ class CardDetailInfo extends StatelessWidget {
           Expanded(
             child: Text(
               _name,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: textTheme.headlineMedium,
             ),
@@ -496,11 +497,7 @@ class _LegalityTile extends StatelessWidget {
           format,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
+          style: PixelGrid.of(context).label.copyWith(color: Colors.white),
         ),
       ),
     );

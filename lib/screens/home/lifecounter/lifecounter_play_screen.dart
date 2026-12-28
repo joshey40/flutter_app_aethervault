@@ -12,6 +12,7 @@ import 'widgets/hold_repeat_ink_well.dart';
 import 'widgets/lifecounter_menu.dart';
 import 'widgets/lifecounter_random.dart';
 import 'widgets/player_panel.dart';
+import '../../../theme/pixel_grid.dart';
 
 class LifecounterPlayScreen extends StatefulWidget {
   const LifecounterPlayScreen({super.key, required this.controller});
@@ -319,28 +320,35 @@ class _LifecounterPlayScreenState extends State<LifecounterPlayScreen> {
                                                           onTap: () {
                                                             setState(() {
                                                               _manaCounts[i] =
-                                                                  (_manaCounts[i] - 1)
-                                                                      .clamp(0, 9999);
+                                                                  (_manaCounts[i] -
+                                                                          1)
+                                                                      .clamp(
+                                                                        0,
+                                                                        9999,
+                                                                      );
                                                             });
                                                           },
                                                           onLongPress: () {
                                                             setState(() {
-                                                              _manaCounts[i] = 0;
+                                                              _manaCounts[i] =
+                                                                  0;
                                                             });
                                                           },
                                                           child: Align(
-                                                            alignment:
-                                                                Alignment.centerLeft,
+                                                            alignment: Alignment
+                                                                .centerLeft,
                                                             child: Padding(
                                                               padding:
                                                                   const EdgeInsets.symmetric(
-                                                                    horizontal: 0.0,
+                                                                    horizontal:
+                                                                        0.0,
                                                                   ),
                                                               child: Icon(
                                                                 Icons
                                                                     .remove_circle_outline,
                                                                 size: 16,
-                                                                color: textColor,
+                                                                color:
+                                                                    textColor,
                                                               ),
                                                             ),
                                                           ),
@@ -351,29 +359,36 @@ class _LifecounterPlayScreenState extends State<LifecounterPlayScreen> {
                                                           onTap: () {
                                                             setState(() {
                                                               _manaCounts[i] =
-                                                                  (_manaCounts[i] + 1)
-                                                                      .clamp(0, 9999);
+                                                                  (_manaCounts[i] +
+                                                                          1)
+                                                                      .clamp(
+                                                                        0,
+                                                                        9999,
+                                                                      );
                                                             });
                                                           },
                                                           onLongPress: () {
                                                             setState(() {
                                                               _manaCounts[i] =
-                                                                  _manaCounts[i] + 5;
+                                                                  _manaCounts[i] +
+                                                                  5;
                                                             });
                                                           },
                                                           child: Align(
-                                                            alignment:
-                                                                Alignment.centerRight,
+                                                            alignment: Alignment
+                                                                .centerRight,
                                                             child: Padding(
                                                               padding:
                                                                   const EdgeInsets.symmetric(
-                                                                    horizontal: 0.0,
+                                                                    horizontal:
+                                                                        0.0,
                                                                   ),
                                                               child: Icon(
                                                                 Icons
                                                                     .add_circle_outline,
                                                                 size: 16,
-                                                                color: textColor,
+                                                                color:
+                                                                    textColor,
                                                               ),
                                                             ),
                                                           ),
@@ -386,10 +401,12 @@ class _LifecounterPlayScreenState extends State<LifecounterPlayScreen> {
                                                   child: IgnorePointer(
                                                     child: Text(
                                                       '${_manaCounts[i]}',
-                                                      style: TextStyle(
-                                                        fontSize: 13,
-                                                        color: textColor,
-                                                      ),
+                                                      style:
+                                                          PixelGrid.of(
+                                                            context,
+                                                          ).label.copyWith(
+                                                            color: textColor,
+                                                          ),
                                                     ),
                                                   ),
                                                 ),

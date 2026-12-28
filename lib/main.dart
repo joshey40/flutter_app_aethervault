@@ -11,9 +11,11 @@ import 'services/localization_service.dart';
 import 'services/life_counter/lifecounter_controller.dart';
 import 'services/routing/router.dart';
 import 'theme/app_theme.dart';
+import 'theme/pixel_grid.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerPixelFontLicenses();
 
   // Lock orientation to portrait only.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
@@ -135,6 +137,8 @@ class _AetherVaultAppState extends State<AetherVaultApp> {
 
   @override
   Widget build(BuildContext context) {
+    final grid = PixelGrid.of(context);
+
     return AppSettingsScope(
       themeMode: _themeMode,
       onThemeModeChanged: _setThemeMode,
@@ -145,13 +149,14 @@ class _AetherVaultAppState extends State<AetherVaultApp> {
         title: 'Aethervault',
         debugShowCheckedModeBanner: false,
 
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
+        theme: AppTheme.light(grid),
+        darkTheme: AppTheme.dark(grid),
         themeMode: _themeMode,
 
         locale: _locale,
 
         routerConfig: router,
+        builder: (context, child) => PixelTextScale(child: child!),
       ),
     );
   }

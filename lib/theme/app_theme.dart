@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'pixel_grid.dart';
 
 class AppTheme {
   // Neutrals
@@ -25,48 +26,40 @@ class AppTheme {
   static const Color vaultOnDark = Color(0xFFF7FBFD);
   static const Color vaultInkMuted = Color(0xFF8A9099);
 
-  static TextTheme _textTheme(Brightness brightness) {
-    final base = brightness == Brightness.dark
-        ? ThemeData.dark().textTheme
-        : ThemeData.light().textTheme;
-    return GoogleFonts.manropeTextTheme(base).copyWith(
-      displayLarge: GoogleFonts.spaceGrotesk(
-        fontSize: 57,
-        fontWeight: FontWeight.w700,
-        color: brightness == Brightness.dark ? vaultOnDark : vaultInk,
-      ),
-      displayMedium: GoogleFonts.spaceGrotesk(
-        fontSize: 45,
-        fontWeight: FontWeight.w700,
-        color: brightness == Brightness.dark ? vaultOnDark : vaultInk,
-      ),
-      headlineLarge: GoogleFonts.spaceGrotesk(
-        fontSize: 32,
-        fontWeight: FontWeight.w700,
-        color: brightness == Brightness.dark ? vaultBeige : vaultGoldMuted,
-      ),
-      headlineMedium: GoogleFonts.spaceGrotesk(
-        fontSize: 28,
-        fontWeight: FontWeight.w700,
-        color: brightness == Brightness.dark ? vaultOnDark : vaultInk,
-      ),
-      titleLarge: GoogleFonts.spaceGrotesk(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: brightness == Brightness.dark ? vaultOnDark : vaultInk,
-      ),
-      bodyLarge: GoogleFonts.manrope(
-        fontSize: 16,
-        color: brightness == Brightness.dark ? vaultFog : vaultInk,
-      ),
-      bodyMedium: GoogleFonts.manrope(
-        fontSize: 12,
-        color: brightness == Brightness.dark ? vaultFog : vaultInk,
-      ),
+  static TextTheme _textTheme(Brightness brightness, PixelGrid grid) {
+    final isDark = brightness == Brightness.dark;
+    final onSurface = isDark ? vaultOnDark : vaultInk;
+    final accent = isDark ? vaultBeige : vaultGoldMuted;
+
+    final title = grid.title.copyWith(color: onSurface);
+    final body = grid.body.copyWith(color: isDark ? vaultFog : vaultInk);
+    final label = grid.label.copyWith(color: isDark ? vaultFog : vaultInk);
+
+    return TextTheme(
+      displayLarge: grid.display.copyWith(color: onSurface),
+      displayMedium: grid.display.copyWith(color: onSurface),
+      displaySmall: title,
+      headlineLarge: title.copyWith(color: accent),
+      headlineMedium: title,
+      headlineSmall: title,
+      titleLarge: body.copyWith(color: accent),
+      titleMedium: body.copyWith(color: onSurface),
+      titleSmall: body.copyWith(color: onSurface),
+      bodyLarge: body,
+      bodyMedium: body,
+      bodySmall: label,
+      labelLarge: body.copyWith(color: onSurface),
+      labelMedium: label,
+      labelSmall: label,
     );
   }
 
-  static ThemeData lightTheme = ThemeData(
+  /// The floating label is always painted at 75 %, this cancels that out so
+  /// that it still ends up at the native font size.
+  static TextStyle _floatingLabel(PixelGrid grid) =>
+      grid.label.copyWith(fontSize: grid.label.fontSize! / 0.75);
+
+  static ThemeData light(PixelGrid grid) => ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
     scaffoldBackgroundColor: vaultMist,
@@ -85,17 +78,13 @@ class AppTheme {
       thickness: 1,
       space: 1,
     ),
-    textTheme: _textTheme(Brightness.light),
+    textTheme: _textTheme(Brightness.light, grid),
     appBarTheme: AppBarTheme(
       backgroundColor: vaultMist,
       foregroundColor: vaultInk,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.spaceGrotesk(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: vaultGoldMuted,
-      ),
+      titleTextStyle: grid.title.copyWith(color: vaultGoldMuted),
     ),
     cardTheme: CardThemeData(
       color: vaultSurfaceCream,
@@ -110,7 +99,8 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: vaultSurfaceCream,
-      hintStyle: GoogleFonts.manrope(color: vaultInkMutedLight, fontSize: 15),
+      hintStyle: grid.body.copyWith(color: vaultInkMutedLight),
+      floatingLabelStyle: _floatingLabel(grid),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -132,10 +122,7 @@ class AppTheme {
         side: const BorderSide(color: vaultBorderLight, width: 1),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.manrope(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
+        textStyle: grid.label,
       ),
     ),
     iconTheme: const IconThemeData(color: vaultGoldMuted),
@@ -145,32 +132,33 @@ class AppTheme {
         foregroundColor: vaultOnDark,
         minimumSize: const Size.fromHeight(50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: GoogleFonts.spaceGrotesk(
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
-        ),
+        textStyle: grid.body,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: vaultGoldMuted,
-        textStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+        textStyle: grid.body,
       ),
     ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      selectedLabelStyle: grid.label,
+      unselectedLabelStyle: grid.label,
       type: BottomNavigationBarType.fixed,
       backgroundColor: vaultMist,
       selectedItemColor: vaultGoldMuted,
       unselectedItemColor: vaultInkMutedLight,
       elevation: 0,
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: grid.body,
+      subtitleTextStyle: grid.label,
       iconColor: vaultGoldMuted,
       textColor: vaultInk,
     ),
   );
 
-  static ThemeData darkTheme = ThemeData(
+  static ThemeData dark(PixelGrid grid) => ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
     scaffoldBackgroundColor: vaultInk,
@@ -189,17 +177,13 @@ class AppTheme {
       thickness: 1,
       space: 1,
     ),
-    textTheme: _textTheme(Brightness.dark),
+    textTheme: _textTheme(Brightness.dark, grid),
     appBarTheme: AppBarTheme(
       backgroundColor: vaultInk,
       foregroundColor: vaultOnDark,
       elevation: 0,
       centerTitle: false,
-      titleTextStyle: GoogleFonts.spaceGrotesk(
-        fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: vaultBeige,
-      ),
+      titleTextStyle: grid.title.copyWith(color: vaultBeige),
     ),
     cardTheme: CardThemeData(
       color: vaultSurface,
@@ -214,7 +198,8 @@ class AppTheme {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: vaultSurface,
-      hintStyle: GoogleFonts.manrope(color: vaultInkMuted, fontSize: 15),
+      hintStyle: grid.body.copyWith(color: vaultInkMuted),
+      floatingLabelStyle: _floatingLabel(grid),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -236,10 +221,7 @@ class AppTheme {
         side: const BorderSide(color: vaultBorder, width: 1),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: GoogleFonts.manrope(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-        ),
+        textStyle: grid.label,
       ),
     ),
     iconTheme: const IconThemeData(color: vaultBeige),
@@ -249,26 +231,27 @@ class AppTheme {
         foregroundColor: vaultInk,
         minimumSize: const Size.fromHeight(50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: GoogleFonts.spaceGrotesk(
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
-        ),
+        textStyle: grid.body,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: vaultBeige,
-        textStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+        textStyle: grid.body,
       ),
     ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      selectedLabelStyle: grid.label,
+      unselectedLabelStyle: grid.label,
       type: BottomNavigationBarType.fixed,
       backgroundColor: vaultInk,
       selectedItemColor: vaultBeige,
       unselectedItemColor: vaultInkMuted,
       elevation: 0,
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: grid.body,
+      subtitleTextStyle: grid.label,
       iconColor: vaultBeige,
       textColor: vaultOnDark,
     ),
