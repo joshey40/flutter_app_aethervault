@@ -27,7 +27,104 @@ class StringListConverter extends TypeConverter<List<String>, String> {
 // Scryfall Database Tables
 // ==============================================================================
 
+/// Values of [ScryfallCards.printRank]. If a search shows every card only once,
+/// it shows the matching print with the lowest rank.
+abstract final class PrintRank {
+  /// The print that Scryfall shows by default.
+  static const standard = 0;
+  static const normal = 1;
+
+  /// Promos, borderless or showcase cards, special products etc.
+  static const special = 2;
+}
+
 /// Stores the card data imported from Scryfall.
+///
+/// The index contains every column that the search needs. SQLite then only
+/// reads the small index instead of the whole table, which is about five times
+/// faster. A search filter or result that uses another column still works, but
+/// is slow until the column is added here.
+@TableIndex(
+  name: 'scryfall_cards_search',
+  columns: {
+    #lang,
+    #printRank,
+    #releasedAt,
+    #scryfallId,
+    #oracleId,
+    #layout,
+    #name,
+    #printedName,
+    #flavorName,
+    #setCode,
+    #setType,
+    #collectorNumber,
+    #rarity,
+    #rarityValue,
+    #manaCost,
+    #typeLine,
+    #printedTypeLine,
+    #oracleText,
+    #printedText,
+    #flavorText,
+    #colorMask,
+    #colorIdentityMask,
+    #producedManaJson,
+    #producedManaMask,
+    #power,
+    #toughness,
+    #loyalty,
+    #cmc,
+    #keywordsJson,
+    #hasCardFaces,
+    #borderColor,
+    #frame,
+    #frameEffectsJson,
+    #securityStamp,
+    #highresImage,
+    #imageNormal,
+    #artist,
+    #illustrationId,
+    #watermark,
+    #fullArt,
+    #booster,
+    #promo,
+    #reprint,
+    #reserved,
+    #gameChanger,
+    #nonfoil,
+    #foil,
+    #etched,
+    #glossy,
+    #legalStandard,
+    #legalFuture,
+    #legalHistoric,
+    #legalTimeless,
+    #legalGladiator,
+    #legalPioneer,
+    #legalModern,
+    #legalLegacy,
+    #legalPauper,
+    #legalVintage,
+    #legalPenny,
+    #legalCommander,
+    #legalOathbreaker,
+    #legalStandardBrawl,
+    #legalBrawl,
+    #legalAlchemy,
+    #legalPauperCommander,
+    #legalDuel,
+    #legalOldSchool,
+    #legalPremodern,
+    #legalPredh,
+    #pricesUsd,
+    #pricesUsdFoil,
+    #pricesUsdEtched,
+    #pricesEur,
+    #pricesEurFoil,
+    #pricesTix,
+  },
+)
 class ScryfallCards extends Table {
   TextColumn get scryfallId => text()();
   TextColumn get oracleId => text().nullable()();
@@ -111,6 +208,10 @@ class ScryfallCards extends Table {
       boolean().withDefault(const Constant(false))();
   BoolColumn get promo => boolean().withDefault(const Constant(false))();
   BoolColumn get reprint => boolean().withDefault(const Constant(false))();
+
+  /// How suitable this print is to represent the card, see [PrintRank].
+  IntColumn get printRank =>
+      integer().withDefault(const Constant(PrintRank.normal))();
   BoolColumn get variation => boolean().withDefault(const Constant(false))();
   BoolColumn get reserved => boolean().withDefault(const Constant(false))();
   BoolColumn get gameChanger => boolean().withDefault(const Constant(false))();
@@ -355,12 +456,12 @@ class AppDatabase extends _$AppDatabase {
   /// 1: Scryfall tables
   /// 2: Collection tables (Folders, CollectionEntries)
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   /// The last schema version that changed the Scryfall tables. Upgrades from
   /// an older version drop and recreate them (the data gets re-downloaded).
   /// Bump this to the new [schemaVersion] whenever a Scryfall table changes.
-  static const _lastScryfallSchemaChange = 1;
+  static const _lastScryfallSchemaChange = 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -410,6 +511,23 @@ class AppDatabase extends _$AppDatabase {
   // =============================================================================
   // Custom queries
   // =============================================================================
+
+  /// Whether card data was imported. It's missing after the first start and
+  /// after an update that changed the Scryfall tables.
+  Future<bool> hasCards() async {
+    final query = selectOnly(scryfallCards)
+      ..addColumns([scryfallCards.scryfallId])
+      ..limit(1);
+    return await query.getSingleOrNull() != null;
+  }
+
+  /// Drops the index for the card search before many cards are inserted.
+  Future<void> dropSearchIndex() =>
+      customStatement('DROP INDEX IF EXISTS scryfall_cards_search');
+
+  /// Creates the index for the card search, see [ScryfallCards].
+  Future<void> createSearchIndex() =>
+      createMigrator().createIndex(scryfallCardsSearch);
 
   /// Get a single card by its Scryfall ID.
   Future<ScryfallCard?> getCardById(String scryfallId) async {
@@ -466,7 +584,32 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Get cards based on Scryfall syntax, search scope, and ordering preferences.
-  Future<List<ScryfallCard>> getCardsByScryfallSyntax(
+  ///
+  /// Runs in a separate isolate, since processing large results would block
+  /// the UI.
+  Future<List<CardSearchResult>> getCardsByScryfallSyntax(
+    String syntax,
+    String searchScope,
+    String orderBy,
+    String orderDir,
+  ) => _searchInBackground(this, syntax, searchScope, orderBy, orderDir);
+
+  /// Static, so the closure sent to the isolate can't capture the database.
+  static Future<List<CardSearchResult>> _searchInBackground(
+    AppDatabase database,
+    String syntax,
+    String searchScope,
+    String orderBy,
+    String orderDir,
+  ) {
+    return database.computeWithDatabase(
+      connect: AppDatabase._internal,
+      computation: (db) =>
+          db._searchCards(syntax, searchScope, orderBy, orderDir),
+    );
+  }
+
+  Future<List<CardSearchResult>> _searchCards(
     String syntax,
     String searchScope,
     String orderBy,
@@ -474,8 +617,7 @@ class AppDatabase extends _$AppDatabase {
   ) async {
     final tokens = tokenizeScryfallSyntax(syntax);
     final hasLangFilter = containsLangFilter(tokens);
-    final hasTypeFilter = containsTypeFilter(tokens);
-    final hasSetFilter = containsSetFilter(tokens);
+    final hideExtras = !includesExtras(tokens);
 
     final oracleTagSlugs = collectOracleTagLookups(tokens);
     final illustrationTagSlugs = collectIllustrationTagLookups(tokens);
@@ -485,56 +627,100 @@ class AppDatabase extends _$AppDatabase {
       'illustration',
     );
 
+    final knownTypes = await _resolveKnownTypes(collectTypeLookups(tokens));
     final allSets = await select(scryfallSets).get();
 
-    final query = select(scryfallCards)
-      ..where((t) {
-        Expression<bool> expr = const Constant(true);
-        if (tokens.isNotEmpty) {
-          expr = tokens
-              .map(
-                (tok) => compileQueryToken(
-                  t,
-                  tok,
-                  oracleTagIds,
-                  illustrationTagIds,
-                  allSets,
-                  this,
-                ),
-              )
-              .reduce((a, b) => a & b);
-        }
-        if (!hasTypeFilter) {
-          expr =
-              expr &
-              t.layout.isNotIn([
-                'token',
-                'double_faced_token',
-                'emblem',
-                'host',
-                'art_series',
-                'planar',
-                'scheme',
-                'vanguard',
-              ]);
-          expr = expr & t.typeLine.equals('Card').not();
-        }
-        if (!hasLangFilter) {
-          expr = expr & t.lang.equals('en');
-        }
-        if (!hasSetFilter) {
-          expr = expr & t.setType.isNotIn(['memorabilia', 'promo', 'funny']);
-        }
-        return expr;
-      });
+    final t = scryfallCards;
+    Expression<bool> buildFilter() {
+      // The cheap default filters come first, so that SQLite can skip most
+      // rows before it evaluates the query.
+      Expression<bool> expr = const Constant(true);
+      if (!hasLangFilter) {
+        expr = expr & t.lang.equals('en');
+      }
+      if (hideExtras) {
+        expr = expr & isExtraCard(t).not();
+      }
+      if (tokens.isNotEmpty) {
+        final query = cheapFiltersFirst(tokens)
+            .map(
+              (tok) => compileQueryToken(
+                t,
+                tok,
+                oracleTagIds,
+                illustrationTagIds,
+                allSets,
+                knownTypes,
+                this,
+              ),
+            )
+            .reduce((a, b) => a & b);
+        expr = expr & query;
+      }
+      return expr;
+    }
 
-    query.orderBy([
-      (t) => OrderingTerm(expression: t.releasedAt, mode: OrderingMode.desc),
-    ]);
-    final rows = await query.get();
-    scopeCards(rows, searchScope);
-    sortCards(rows, orderBy, orderDir, allSets);
-    return rows;
+    final query = selectOnly(t)
+      ..addColumns([
+        t.scryfallId,
+        t.oracleId,
+        t.name,
+        t.releasedAt,
+        t.setCode,
+        t.rarityValue,
+        t.colorMask,
+        t.cmc,
+        t.power,
+        t.toughness,
+        t.imageNormal,
+        t.hasCardFaces,
+      ])
+      ..where(buildFilter())
+      ..orderBy([
+        // The first print of a card is the one that represents it.
+        OrderingTerm(expression: t.printRank),
+        OrderingTerm(expression: t.releasedAt, mode: OrderingMode.desc),
+        // English before German
+        OrderingTerm(expression: t.lang, mode: OrderingMode.desc),
+        OrderingTerm(expression: t.collectorNumber.cast<int>()),
+        OrderingTerm(expression: t.collectorNumber),
+      ]);
+
+    final cards = await query
+        .map(
+          (row) => CardSearchResult(
+            scryfallId: row.read(t.scryfallId)!,
+            oracleId: row.read(t.oracleId),
+            name: row.read(t.name)!,
+            releasedAt: row.read(t.releasedAt)!,
+            setCode: row.read(t.setCode)!,
+            rarityValue: row.read(t.rarityValue)!,
+            colorMask: row.read(t.colorMask)!,
+            cmc: row.read(t.cmc)!,
+            power: row.read(t.power),
+            toughness: row.read(t.toughness),
+            imageNormal: row.read(t.imageNormal),
+            hasCardFaces: row.read(t.hasCardFaces)!,
+          ),
+        )
+        .get();
+    scopeCards(cards, searchScope);
+    sortCards(cards, orderBy, orderDir, allSets);
+    return cards;
+  }
+
+  /// Get those of the [types] that exist as whole words in a type line. The
+  /// others are incomplete (e.g. `t:gob`) and match the start of a word.
+  Future<Set<String>> _resolveKnownTypes(Set<String> types) async {
+    final result = <String>{};
+    for (final type in types) {
+      final query = selectOnly(scryfallCards)
+        ..addColumns([scryfallCards.scryfallId])
+        ..where(typeLineMatches(scryfallCards.typeLine, type, wholeWord: true))
+        ..limit(1);
+      if (await query.getSingleOrNull() != null) result.add(type);
+    }
+    return result;
   }
 
   /// All printings whose name (case-insensitive) is one of [names]. Also
@@ -626,6 +812,7 @@ class AppDatabase extends _$AppDatabase {
       collectIllustrationTagLookups(tokens),
       'illustration',
     );
+    final knownTypes = await _resolveKnownTypes(collectTypeLookups(tokens));
     final allSets = await select(scryfallSets).get();
 
     final matches = tokens
@@ -636,6 +823,7 @@ class AppDatabase extends _$AppDatabase {
             oracleTagIds,
             illustrationTagIds,
             allSets,
+            knownTypes,
             this,
           ),
         )

@@ -101,6 +101,8 @@ class ScryfallDataParser {
       throw StateError('Bulk data file not found: $bulkDataFilePath');
     }
 
+    final standardPrints = await _loadStandardPrints();
+
     const chunkSize = 17500;
     var parsedCount = 0;
 
@@ -113,6 +115,9 @@ class ScryfallDataParser {
     );
 
     await _database.transaction(() async {
+      // Building the index once at the end is faster than updating it for
+      // every card.
+      await _database.dropSearchIndex();
       await _database.delete(_database.scryfallCardFaces).go();
       await _database.delete(_database.scryfallCards).go();
 
@@ -175,7 +180,11 @@ class ScryfallDataParser {
           final chunkToParse = buffer;
           buffer = <String>[];
 
-          final newParseFuture = _runParseChunk(chunkToParse, langs);
+          final newParseFuture = _runParseChunk(
+            chunkToParse,
+            langs,
+            standardPrints,
+          );
 
           await awaitAndFlushPending();
 
@@ -185,12 +194,17 @@ class ScryfallDataParser {
 
       if (buffer.isNotEmpty) {
         final chunkToParse = buffer;
-        final newParseFuture = _runParseChunk(chunkToParse, langs);
+        final newParseFuture = _runParseChunk(
+          chunkToParse,
+          langs,
+          standardPrints,
+        );
         await awaitAndFlushPending();
         pendingParse = newParseFuture;
       }
 
       await awaitAndFlushPending();
+      await _database.createSearchIndex();
     });
 
     _progressController.add(
@@ -206,12 +220,75 @@ class ScryfallDataParser {
   static Future<ParseChunkResult> _runParseChunk(
     List<String> lines,
     List<String> langs,
+    Set<String> standardPrints,
   ) {
-    return Isolate.run(() => parseChunk(lines, langs));
+    return Isolate.run(
+      () => parseChunk(lines, langs, standardPrints: standardPrints),
+    );
+  }
+
+  /// Loads the prints that Scryfall shows by default. The oracle_cards file
+  /// contains exactly one print for every card.
+  Future<Set<String>> _loadStandardPrints() async {
+    final file = File(
+      await _downloadService.getBulkDataFilePath('oracle_cards'),
+    );
+    // Without the file, the cards are only ranked by their appearance.
+    if (!await file.exists()) return const {};
+
+    final path = file.path;
+    return Isolate.run(() async {
+      final bytes = File(path).openRead();
+      final lines =
+          (path.endsWith('.gz') ? bytes.transform(gzip.decoder) : bytes)
+              .transform(utf8.decoder)
+              .transform(const LineSplitter());
+      return {
+        await for (final line in lines)
+          if (line.trim().isNotEmpty)
+            _printKey((json.decode(line) as Map).cast<String, dynamic>()),
+      };
+    });
+  }
+
+  /// Identifies a print in all languages.
+  static String _printKey(Map<String, dynamic> card) =>
+      '${card['set']}/${card['collector_number']}';
+
+  /// How suitable a [card] is to represent all of its prints.
+  static int _printRank(Map<String, dynamic> card, Set<String> standardPrints) {
+    if (standardPrints.contains(_printKey(card))) return PrintRank.standard;
+
+    const specialFrames = {'showcase', 'extendedart', 'inverted', 'etched'};
+    const specialSetTypes = {
+      'box',
+      'funny',
+      'masterpiece',
+      'memorabilia',
+      'promo',
+    };
+    // The List and Secret Lair
+    const specialSets = {'plst', 'mb1', 'fmb1', 'sld', 'slz'};
+    final isSpecial =
+        card['border_color'] == 'borderless' ||
+        _boolValue(card, 'full_art') ||
+        _boolValue(card, 'textless') ||
+        _boolValue(card, 'promo') ||
+        _boolValue(card, 'variation') ||
+        _stringListField(card, 'frame_effects').any(specialFrames.contains) ||
+        specialSetTypes.contains(card['set_type']) ||
+        specialSets.contains(card['set']);
+    return isSpecial ? PrintRank.special : PrintRank.normal;
   }
 
   /// Parse a chunk of [lines] and return the parsed cards and faces, filtering by [langs].
-  static ParseChunkResult parseChunk(List<String> lines, List<String> langs) {
+  ///
+  /// [standardPrints] are the prints that represent their card in a search.
+  static ParseChunkResult parseChunk(
+    List<String> lines,
+    List<String> langs, {
+    Set<String> standardPrints = const {},
+  }) {
     final cards = <ScryfallCardsCompanion>[];
     final faces = <ScryfallCardFacesCompanion>[];
     var parsedCount = 0;
@@ -231,15 +308,32 @@ class ScryfallDataParser {
       }
 
       parsedCount++;
-      cards.add(_mapCard(record));
+      cards.add(_mapCard(record, standardPrints));
       faces.addAll(_mapFaces(record));
     }
 
     return ParseChunkResult(cards, faces, parsedCount);
   }
 
+  /// Reversible cards (the same card on both sides) only have fields like the
+  /// Oracle ID and the type on their faces, so they are taken from the front.
+  static Map<String, dynamic> _withFrontFaceFields(Map<String, dynamic> card) {
+    if (card['layout'] != 'reversible_card') return card;
+    final front = _listField(card, 'card_faces').firstOrNull;
+    if (front is! Map) return card;
+    return {
+      ...card,
+      for (final key in const ['oracle_id', 'type_line', 'cmc', 'colors'])
+        key: card[key] ?? front[key],
+    };
+  }
+
   /// Map a single [card] to a [ScryfallCardsCompanion] for database insertion.
-  static ScryfallCardsCompanion _mapCard(Map<String, dynamic> card) {
+  static ScryfallCardsCompanion _mapCard(
+    Map<String, dynamic> record,
+    Set<String> standardPrints,
+  ) {
+    final card = _withFrontFaceFields(record);
     final imageUris = _objectField(card, 'image_uris');
     final legalities = _objectField(card, 'legalities');
     final prices = _objectField(card, 'prices');
@@ -285,7 +379,9 @@ class ScryfallDataParser {
       rarity: _stringValue(card, 'rarity'),
       rarityValue: Value(_rarityValue(_stringValue(card, 'rarity'))),
       releasedAt: _stringValue(card, 'released_at'),
-      releasedAtYear: Value(_doubleValue(card, 'released_at_year').toInt()),
+      releasedAtYear: Value(
+        DateTime.tryParse(_stringValue(card, 'released_at'))?.year ?? 0,
+      ),
 
       scryfallUri: _stringValue(card, 'scryfall_uri'),
       uri: _stringValue(card, 'uri'),
@@ -340,6 +436,7 @@ class ScryfallDataParser {
       storySpotlight: Value(_boolValue(card, 'story_spotlight')),
       promo: Value(_boolValue(card, 'promo')),
       reprint: Value(_boolValue(card, 'reprint')),
+      printRank: Value(_printRank(card, standardPrints)),
       variation: Value(_boolValue(card, 'variation')),
       reserved: Value(_boolValue(card, 'reserved')),
       gameChanger: Value(_boolValue(card, 'game_changer')),
@@ -610,7 +707,7 @@ class ScryfallDataParser {
               cardCount: _doubleValue(setRecord, 'card_count').toInt(),
               parentSetCode: Value(_stringField(setRecord, 'parent_set_code')),
               blockCode: Value(_stringField(setRecord, 'block_code')),
-              blockName: Value(_stringField(setRecord, 'block_name')),
+              blockName: Value(_stringField(setRecord, 'block')),
               nonfoilOnly: _boolValue(setRecord, 'nonfoil_only'),
               foilOnly: _boolValue(setRecord, 'foil_only'),
               iconSvgUri: _stringValue(setRecord, 'icon_svg_uri'),

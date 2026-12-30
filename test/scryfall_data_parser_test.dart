@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_app_aethervault/services/card_database/database.dart';
 import 'package:flutter_app_aethervault/services/card_database/scryfall_data_parser.dart';
 
 void main() {
@@ -291,6 +292,36 @@ void main() {
 
         expect(tag.taggedJson.value, ['illustration-1', 'illustration-2']);
       });
+    });
+
+    test('ranks the standard print before normal and special prints', () {
+      String print(String number, [Map<String, dynamic> fields = const {}]) =>
+          jsonEncode({
+            ...exampleCard,
+            'id': 'print-$number',
+            'collector_number': number,
+            ...fields,
+          });
+
+      final result = ScryfallDataParser.parseChunk(
+        [
+          print('1'),
+          print('2'),
+          print('3', {'border_color': 'borderless'}),
+          print('4', {'promo': true}),
+          print('1', {'id': 'german', 'lang': 'de'}),
+        ],
+        ['en', 'de'],
+        standardPrints: {'tst/1'},
+      );
+
+      expect(result.cards.map((card) => card.printRank.value), [
+        PrintRank.standard,
+        PrintRank.normal,
+        PrintRank.special,
+        PrintRank.special,
+        PrintRank.standard,
+      ]);
     });
 
     group('progress', () {

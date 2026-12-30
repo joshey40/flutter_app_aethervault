@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'services/app_settings_scope.dart';
 import 'services/app_preferences_storage.dart';
 import 'services/auth/auth_controller.dart';
+import 'services/card_database/database.dart';
 import 'services/card_database/scryfall_download.dart';
 import 'services/localization_service.dart';
 import 'services/life_counter/lifecounter_controller.dart';
@@ -51,6 +52,9 @@ Future<bool> _checkDownloadNeed() async {
   final service = ScryfallDownloadService();
 
   try {
+    // Files that are still up to date are only imported, not downloaded again.
+    if (!await AppDatabase().hasCards()) return true;
+
     final needsDownload = await service.needsBulkDataDownload();
 
     return needsDownload.values.any((value) => value);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_aethervault/services/card_database/database.dart';
+import 'package:flutter_app_aethervault/services/card_database/scryfall_query.dart';
 import '../../../services/localization_service.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,12 +30,22 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
 
   Timer? _debounce;
-  List<ScryfallCard> _results = [];
+  List<CardSearchResult> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
+
+  /// Whether the query is unfinished, e.g. a missing closing parenthesis.
+  bool _isIncomplete = false;
   String _searchScope = 'one_card';
   String _orderBy = 'name';
   String _orderDir = 'asc';
+
+  /// The query that is currently in the URL, as far as this page knows.
+  /// Used to tell our own URL updates apart from external navigation.
+  String _urlQuery = '';
+
+  /// Number of the latest search. Results of older searches are discarded.
+  int _searchId = 0;
 
   /// Handle changes in the search input field with a debounce.
   void _onSearchChanged(String value) {
@@ -43,12 +54,15 @@ class _SearchPageState extends State<SearchPage> {
     final query = value.trim();
 
     if (query.isEmpty) {
+      _urlQuery = '';
       context.replace('/search');
 
+      _searchId++;
       setState(() {
         _results = [];
         _isLoading = false;
         _errorMessage = null;
+        _isIncomplete = false;
       });
 
       return;
@@ -59,6 +73,7 @@ class _SearchPageState extends State<SearchPage> {
           GoRouterState.of(context).uri.queryParameters['q'] ?? '';
 
       if (currentQuery != query) {
+        _urlQuery = query;
         context.replace('/search?q=${Uri.encodeQueryComponent(query)}');
       }
 
@@ -69,9 +84,12 @@ class _SearchPageState extends State<SearchPage> {
   /// Execute the search query against the database and update the UI
   /// with results or errors.
   Future<void> _runSearch(String query) async {
+    final searchId = ++_searchId;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _isIncomplete = false;
     });
 
     try {
@@ -82,18 +100,28 @@ class _SearchPageState extends State<SearchPage> {
         _orderDir,
       );
 
-      if (!mounted) return;
+      if (!mounted || searchId != _searchId) return;
 
       setState(() {
         _results = results;
         _isLoading = false;
       });
-    } catch (e) {
-      if (!mounted) return;
+    } on ScryfallQueryException catch (e) {
+      if (!mounted || searchId != _searchId) return;
 
       setState(() {
-        _errorMessage =
-            '${appLocalizations.translate('search.search_error')}: $e';
+        _isIncomplete = e.error == ScryfallQueryError.incomplete;
+        _errorMessage = appLocalizations
+            .translate('search.errors.${e.error.name}')
+            .replaceAll('{value}', e.value);
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Search failed: $e');
+      if (!mounted || searchId != _searchId) return;
+
+      setState(() {
+        _errorMessage = appLocalizations.translate('search.search_error');
         _isLoading = false;
       });
     }
@@ -109,6 +137,7 @@ class _SearchPageState extends State<SearchPage> {
     final order = widget.initialOrder ?? 'asc';
 
     _controller.text = query;
+    _urlQuery = query;
     _searchScope = scope;
     _orderBy = sort;
     _orderDir = order;
@@ -131,6 +160,13 @@ class _SearchPageState extends State<SearchPage> {
 
     final query = widget.initialQuery ?? '';
 
+    // Our own URL update: the text field may already be ahead of the URL, so
+    // it must not be reset (this would swallow the latest input).
+    if (query == _urlQuery) {
+      return;
+    }
+
+    _urlQuery = query;
     _debounce?.cancel();
 
     if (_controller.text == query) {
@@ -143,10 +179,12 @@ class _SearchPageState extends State<SearchPage> {
     );
 
     if (query.isEmpty) {
+      _searchId++;
       setState(() {
         _results = [];
         _isLoading = false;
         _errorMessage = null;
+        _isIncomplete = false;
       });
 
       return;
@@ -407,7 +445,11 @@ class _SearchPageState extends State<SearchPage> {
             padding: const EdgeInsets.all(16.0),
             child: Text(
               _errorMessage!,
-              style: TextStyle(color: colorScheme.error),
+              style: TextStyle(
+                color: _isIncomplete
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.error,
+              ),
             ),
           ),
         Expanded(
@@ -416,7 +458,7 @@ class _SearchPageState extends State<SearchPage> {
                   child: Text(
                     _controller.text.isEmpty
                         ? appLocalizations.translate('search.hint')
-                        : (_isLoading
+                        : (_isLoading || _errorMessage != null
                               ? ''
                               : appLocalizations.translate(
                                   'search.no_results',
@@ -446,7 +488,7 @@ class _SearchPageState extends State<SearchPage> {
 class _CardTile extends StatefulWidget {
   const _CardTile({required this.card, required this.database});
 
-  final ScryfallCard card;
+  final CardSearchResult card;
   final AppDatabase database;
 
   @override

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/app_preferences_storage.dart';
 import '../../services/card_database/database.dart';
+import '../../services/card_database/scryfall_query.dart';
 import '../../services/collection/collection_enums.dart';
 import '../../services/collection/collection_repository.dart';
 import '../../services/collection/collection_search.dart';
@@ -165,9 +166,16 @@ class _CollectionPageState extends State<CollectionPage> {
     String? error;
     try {
       matches = await CollectionSearch(_database).filter(query, groups);
-    } catch (e) {
+    } on ScryfallQueryException catch (e) {
       matches = const {};
-      error = e is FormatException ? e.message : '$e';
+      error = tr('search.errors.${e.error.name}', {'value': e.value});
+    } on FormatException catch (e) {
+      matches = const {};
+      error = e.message;
+    } catch (e) {
+      debugPrint('Collection search failed: $e');
+      matches = const {};
+      error = tr('search.search_error');
     }
     // Ignore results of searches that were overtaken by a newer one.
     if (!mounted || _searchedQuery != query) return;
@@ -653,7 +661,7 @@ class _CollectionPageState extends State<CollectionPage> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
                         child: Text(
-                          '${tr('search.search_error')}$_searchError',
+                          _searchError!,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),

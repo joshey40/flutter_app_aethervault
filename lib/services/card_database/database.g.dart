@@ -787,6 +787,18 @@ class $ScryfallCardsTable extends ScryfallCards
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _printRankMeta = const VerificationMeta(
+    'printRank',
+  );
+  @override
+  late final GeneratedColumn<int> printRank = GeneratedColumn<int>(
+    'print_rank',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(PrintRank.normal),
+  );
   static const VerificationMeta _variationMeta = const VerificationMeta(
     'variation',
   );
@@ -1403,6 +1415,7 @@ class $ScryfallCardsTable extends ScryfallCards
     storySpotlight,
     promo,
     reprint,
+    printRank,
     variation,
     reserved,
     gameChanger,
@@ -2011,6 +2024,12 @@ class $ScryfallCardsTable extends ScryfallCards
       context.handle(
         _reprintMeta,
         reprint.isAcceptableOrUnknown(data['reprint']!, _reprintMeta),
+      );
+    }
+    if (data.containsKey('print_rank')) {
+      context.handle(
+        _printRankMeta,
+        printRank.isAcceptableOrUnknown(data['print_rank']!, _printRankMeta),
       );
     }
     if (data.containsKey('variation')) {
@@ -2673,6 +2692,10 @@ class $ScryfallCardsTable extends ScryfallCards
         DriftSqlType.bool,
         data['${effectivePrefix}reprint'],
       )!,
+      printRank: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}print_rank'],
+      )!,
       variation: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}variation'],
@@ -2940,6 +2963,9 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
   final bool storySpotlight;
   final bool promo;
   final bool reprint;
+
+  /// How suitable this print is to represent the card, see [PrintRank].
+  final int printRank;
   final bool variation;
   final bool reserved;
   final bool gameChanger;
@@ -3057,6 +3083,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
     required this.storySpotlight,
     required this.promo,
     required this.reprint,
+    required this.printRank,
     required this.variation,
     required this.reserved,
     required this.gameChanger,
@@ -3247,6 +3274,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
     map['story_spotlight'] = Variable<bool>(storySpotlight);
     map['promo'] = Variable<bool>(promo);
     map['reprint'] = Variable<bool>(reprint);
+    map['print_rank'] = Variable<int>(printRank);
     map['variation'] = Variable<bool>(variation);
     map['reserved'] = Variable<bool>(reserved);
     map['game_changer'] = Variable<bool>(gameChanger);
@@ -3520,6 +3548,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
       storySpotlight: Value(storySpotlight),
       promo: Value(promo),
       reprint: Value(reprint),
+      printRank: Value(printRank),
       variation: Value(variation),
       reserved: Value(reserved),
       gameChanger: Value(gameChanger),
@@ -3727,6 +3756,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
       storySpotlight: serializer.fromJson<bool>(json['storySpotlight']),
       promo: serializer.fromJson<bool>(json['promo']),
       reprint: serializer.fromJson<bool>(json['reprint']),
+      printRank: serializer.fromJson<int>(json['printRank']),
       variation: serializer.fromJson<bool>(json['variation']),
       reserved: serializer.fromJson<bool>(json['reserved']),
       gameChanger: serializer.fromJson<bool>(json['gameChanger']),
@@ -3867,6 +3897,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
       'storySpotlight': serializer.toJson<bool>(storySpotlight),
       'promo': serializer.toJson<bool>(promo),
       'reprint': serializer.toJson<bool>(reprint),
+      'printRank': serializer.toJson<int>(printRank),
       'variation': serializer.toJson<bool>(variation),
       'reserved': serializer.toJson<bool>(reserved),
       'gameChanger': serializer.toJson<bool>(gameChanger),
@@ -3997,6 +4028,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
     bool? storySpotlight,
     bool? promo,
     bool? reprint,
+    int? printRank,
     bool? variation,
     bool? reserved,
     bool? gameChanger,
@@ -4134,6 +4166,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
     storySpotlight: storySpotlight ?? this.storySpotlight,
     promo: promo ?? this.promo,
     reprint: reprint ?? this.reprint,
+    printRank: printRank ?? this.printRank,
     variation: variation ?? this.variation,
     reserved: reserved ?? this.reserved,
     gameChanger: gameChanger ?? this.gameChanger,
@@ -4378,6 +4411,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
           : this.storySpotlight,
       promo: data.promo.present ? data.promo.value : this.promo,
       reprint: data.reprint.present ? data.reprint.value : this.reprint,
+      printRank: data.printRank.present ? data.printRank.value : this.printRank,
       variation: data.variation.present ? data.variation.value : this.variation,
       reserved: data.reserved.present ? data.reserved.value : this.reserved,
       gameChanger: data.gameChanger.present
@@ -4570,6 +4604,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
           ..write('storySpotlight: $storySpotlight, ')
           ..write('promo: $promo, ')
           ..write('reprint: $reprint, ')
+          ..write('printRank: $printRank, ')
           ..write('variation: $variation, ')
           ..write('reserved: $reserved, ')
           ..write('gameChanger: $gameChanger, ')
@@ -4696,6 +4731,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
     storySpotlight,
     promo,
     reprint,
+    printRank,
     variation,
     reserved,
     gameChanger,
@@ -4817,6 +4853,7 @@ class ScryfallCard extends DataClass implements Insertable<ScryfallCard> {
           other.storySpotlight == this.storySpotlight &&
           other.promo == this.promo &&
           other.reprint == this.reprint &&
+          other.printRank == this.printRank &&
           other.variation == this.variation &&
           other.reserved == this.reserved &&
           other.gameChanger == this.gameChanger &&
@@ -4938,6 +4975,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
   final Value<bool> storySpotlight;
   final Value<bool> promo;
   final Value<bool> reprint;
+  final Value<int> printRank;
   final Value<bool> variation;
   final Value<bool> reserved;
   final Value<bool> gameChanger;
@@ -5056,6 +5094,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
     this.storySpotlight = const Value.absent(),
     this.promo = const Value.absent(),
     this.reprint = const Value.absent(),
+    this.printRank = const Value.absent(),
     this.variation = const Value.absent(),
     this.reserved = const Value.absent(),
     this.gameChanger = const Value.absent(),
@@ -5175,6 +5214,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
     this.storySpotlight = const Value.absent(),
     this.promo = const Value.absent(),
     this.reprint = const Value.absent(),
+    this.printRank = const Value.absent(),
     this.variation = const Value.absent(),
     this.reserved = const Value.absent(),
     this.gameChanger = const Value.absent(),
@@ -5313,6 +5353,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
     Expression<bool>? storySpotlight,
     Expression<bool>? promo,
     Expression<bool>? reprint,
+    Expression<int>? printRank,
     Expression<bool>? variation,
     Expression<bool>? reserved,
     Expression<bool>? gameChanger,
@@ -5432,6 +5473,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
       if (storySpotlight != null) 'story_spotlight': storySpotlight,
       if (promo != null) 'promo': promo,
       if (reprint != null) 'reprint': reprint,
+      if (printRank != null) 'print_rank': printRank,
       if (variation != null) 'variation': variation,
       if (reserved != null) 'reserved': reserved,
       if (gameChanger != null) 'game_changer': gameChanger,
@@ -5564,6 +5606,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
     Value<bool>? storySpotlight,
     Value<bool>? promo,
     Value<bool>? reprint,
+    Value<int>? printRank,
     Value<bool>? variation,
     Value<bool>? reserved,
     Value<bool>? gameChanger,
@@ -5683,6 +5726,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
       storySpotlight: storySpotlight ?? this.storySpotlight,
       promo: promo ?? this.promo,
       reprint: reprint ?? this.reprint,
+      printRank: printRank ?? this.printRank,
       variation: variation ?? this.variation,
       reserved: reserved ?? this.reserved,
       gameChanger: gameChanger ?? this.gameChanger,
@@ -5951,6 +5995,9 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
     if (reprint.present) {
       map['reprint'] = Variable<bool>(reprint.value);
     }
+    if (printRank.present) {
+      map['print_rank'] = Variable<int>(printRank.value);
+    }
     if (variation.present) {
       map['variation'] = Variable<bool>(variation.value);
     }
@@ -6184,6 +6231,7 @@ class ScryfallCardsCompanion extends UpdateCompanion<ScryfallCard> {
           ..write('storySpotlight: $storySpotlight, ')
           ..write('promo: $promo, ')
           ..write('reprint: $reprint, ')
+          ..write('printRank: $printRank, ')
           ..write('variation: $variation, ')
           ..write('reserved: $reserved, ')
           ..write('gameChanger: $gameChanger, ')
@@ -10865,6 +10913,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FoldersTable folders = $FoldersTable(this);
   late final $CollectionEntriesTable collectionEntries =
       $CollectionEntriesTable(this);
+  late final Index scryfallCardsSearch = Index(
+    'scryfall_cards_search',
+    'CREATE INDEX scryfall_cards_search ON scryfall_cards (lang, print_rank, released_at, scryfall_id, oracle_id, layout, name, printed_name, flavor_name, set_code, set_type, collector_number, rarity, rarity_value, mana_cost, type_line, printed_type_line, oracle_text, printed_text, flavor_text, color_mask, color_identity_mask, produced_mana_json, produced_mana_mask, power, toughness, loyalty, cmc, keywords_json, has_card_faces, border_color, frame, frame_effects_json, security_stamp, highres_image, image_normal, artist, illustration_id, watermark, full_art, booster, promo, reprint, reserved, game_changer, nonfoil, foil, etched, glossy, legal_standard, legal_future, legal_historic, legal_timeless, legal_gladiator, legal_pioneer, legal_modern, legal_legacy, legal_pauper, legal_vintage, legal_penny, legal_commander, legal_oathbreaker, legal_standard_brawl, legal_brawl, legal_alchemy, legal_pauper_commander, legal_duel, legal_old_school, legal_premodern, legal_predh, prices_usd, prices_usd_foil, prices_usd_etched, prices_eur, prices_eur_foil, prices_tix)',
+  );
   late final Index foldersParent = Index(
     'folders_parent',
     'CREATE INDEX folders_parent ON folders (parent_id)',
@@ -10888,6 +10940,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scryfallSets,
     folders,
     collectionEntries,
+    scryfallCardsSearch,
     foldersParent,
     collectionEntriesFolder,
     collectionEntriesScryfall,
@@ -10965,6 +11018,7 @@ typedef $$ScryfallCardsTableCreateCompanionBuilder =
       Value<bool> storySpotlight,
       Value<bool> promo,
       Value<bool> reprint,
+      Value<int> printRank,
       Value<bool> variation,
       Value<bool> reserved,
       Value<bool> gameChanger,
@@ -11085,6 +11139,7 @@ typedef $$ScryfallCardsTableUpdateCompanionBuilder =
       Value<bool> storySpotlight,
       Value<bool> promo,
       Value<bool> reprint,
+      Value<int> printRank,
       Value<bool> variation,
       Value<bool> reserved,
       Value<bool> gameChanger,
@@ -11521,6 +11576,11 @@ class $$ScryfallCardsTableFilterComposer
 
   ColumnFilters<bool> get reprint => $composableBuilder(
     column: $table.reprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get printRank => $composableBuilder(
+    column: $table.printRank,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12141,6 +12201,11 @@ class $$ScryfallCardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get printRank => $composableBuilder(
+    column: $table.printRank,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get variation => $composableBuilder(
     column: $table.variation,
     builder: (column) => ColumnOrderings(column),
@@ -12677,6 +12742,9 @@ class $$ScryfallCardsTableAnnotationComposer
   GeneratedColumn<bool> get reprint =>
       $composableBuilder(column: $table.reprint, builder: (column) => column);
 
+  GeneratedColumn<int> get printRank =>
+      $composableBuilder(column: $table.printRank, builder: (column) => column);
+
   GeneratedColumn<bool> get variation =>
       $composableBuilder(column: $table.variation, builder: (column) => column);
 
@@ -13012,6 +13080,7 @@ class $$ScryfallCardsTableTableManager
                 Value<bool> storySpotlight = const Value.absent(),
                 Value<bool> promo = const Value.absent(),
                 Value<bool> reprint = const Value.absent(),
+                Value<int> printRank = const Value.absent(),
                 Value<bool> variation = const Value.absent(),
                 Value<bool> reserved = const Value.absent(),
                 Value<bool> gameChanger = const Value.absent(),
@@ -13132,6 +13201,7 @@ class $$ScryfallCardsTableTableManager
                 storySpotlight: storySpotlight,
                 promo: promo,
                 reprint: reprint,
+                printRank: printRank,
                 variation: variation,
                 reserved: reserved,
                 gameChanger: gameChanger,
@@ -13254,6 +13324,7 @@ class $$ScryfallCardsTableTableManager
                 Value<bool> storySpotlight = const Value.absent(),
                 Value<bool> promo = const Value.absent(),
                 Value<bool> reprint = const Value.absent(),
+                Value<int> printRank = const Value.absent(),
                 Value<bool> variation = const Value.absent(),
                 Value<bool> reserved = const Value.absent(),
                 Value<bool> gameChanger = const Value.absent(),
@@ -13374,6 +13445,7 @@ class $$ScryfallCardsTableTableManager
                 storySpotlight: storySpotlight,
                 promo: promo,
                 reprint: reprint,
+                printRank: printRank,
                 variation: variation,
                 reserved: reserved,
                 gameChanger: gameChanger,
