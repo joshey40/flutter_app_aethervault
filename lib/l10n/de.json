@@ -21,7 +21,9 @@
       "unknownSet": "Kein Set zum Code „{value}“ gefunden.",
       "invalidNumber": "„{value}“ ist keine gültige Zahl.",
       "invalidRarity": "„{value}“ ist keine Seltenheit. Möglich sind common, uncommon, rare und mythic.",
-      "invalidMana": "„{value}“ sind keine gültigen Manakosten."
+      "invalidMana": "„{value}“ sind keine gültigen Manakosten.",
+      "invalidDate": "„{value}“ ist kein gültiges Datum. Beispiel: 2024-01-31",
+      "invalidRegex": "„{value}“ ist hier kein gültiger regulärer Ausdruck."
     },
     "bar_hint": "Suche nach Karten",
     "hint": "Suche nach einer Karte über Scryfall Syntax",
@@ -52,7 +54,7 @@
       "sections": {
         "colors": {
           "title": "Farben und Farbidentität",
-          "description": "Mit c: oder color: suchst du nach den Farben einer Karte, mit id: oder identity: nach ihrer Farbidentität. Erlaubt sind die Buchstaben w, u, b, r, g, Spitznamen wie azorius, bant, abzan oder chaos, c für farblos, m für mehrfarbig oder eine Zahl für die Anzahl der Farben. Vergleiche (>, >=, <, <=, =, !=) prüfen gegen Farbbereiche. Volle Farbnamen wie 'blue' werden noch nicht unterstützt.",
+          "description": "Mit c: oder color: suchst du nach den Farben einer Karte, mit id: oder identity: nach ihrer Farbidentität. Erlaubt sind die Buchstaben w, u, b, r, g, Spitznamen wie azorius, bant, abzan oder chaos, c für farblos, m für mehrfarbig oder eine Zahl für die Anzahl der Farben. Vergleiche (>, >=, <, <=, =, !=) prüfen gegen Farbbereiche. Auch volle Farbnamen wie blue funktionieren.",
           "ex1": "Karten, die mindestens rot und grün sind",
           "ex2": "Spitznamen funktionieren: weiß-blaue Karten",
           "ex3": "Karten, die in ein Esper-Commander-Deck passen",
@@ -69,14 +71,14 @@
         },
         "text": {
           "title": "Kartentext",
-          "description": "Mit o: oder oracle: findest du Formulierungen im Regeltext. Setze Phrasen in Anführungszeichen und nutze ~ als Platzhalter für den Kartennamen. Mit kw: oder keyword: suchst du nach Schlüsselwortfähigkeiten.",
+          "description": "Mit o: oder oracle: findest du Formulierungen im Regeltext. Setze Phrasen in Anführungszeichen und nutze ~ als Platzhalter für die Karte selbst. Erinnerungstext in Klammern wird ignoriert, mit fo: durchsuchst du ihn mit. Reguläre Ausdrücke stehen zwischen Schrägstrichen: o:/^{T}: Add/. Mit kw: oder keyword: suchst du nach Schlüsselwortfähigkeiten.",
           "ex1": "Karten, die 'draw a card' enthalten",
           "ex2": "Karten mit 'when <Kartenname> dies'",
           "ex3": "Karten mit Flying und Lifelink"
         },
         "mana": {
           "title": "Manakosten",
-          "description": "Mit m: oder mana: durchsuchst du Manakosten. Nicht geteilte Symbole kannst du ohne Klammern schreiben (G entspricht {G}), geteilte Symbole wie {2/G} brauchen immer Klammern. Bei Vergleichen sind Kosten größer, wenn sie dieselben Symbole und mehr enthalten. Mit cmc: oder mv: suchst du nach dem Manawert, mit produces: nach erzeugbarem Mana.",
+          "description": "Mit m: oder mana: durchsuchst du Manakosten. Nicht geteilte Symbole kannst du ohne Klammern schreiben (G entspricht {G}), geteilte Symbole wie {2/G} brauchen immer Klammern. Bei Vergleichen sind Kosten größer, wenn sie dieselben Symbole und mehr enthalten. Mit cmc: oder mv: suchst du nach dem Manawert (auch mv:even und mv:odd), mit produces: nach erzeugbarem Mana.",
           "ex1": "Ein grünes und ein blaues Mana in den Kosten",
           "ex2": "Zwei generische und zwei weiße Mana in den Kosten",
           "ex3": "Kosten höher als drei generische, ein weißes und ein blaues Mana",
@@ -87,7 +89,7 @@
         },
         "pt": {
           "title": "Stärke, Widerstand und Loyalität",
-          "description": "Nutze pow:/power:, tou:/toughness: und loy:/loyalty: mit Vergleichen. Du kannst gegen eine Zahl oder gegeneinander vergleichen (pow>tou). Ein * zählt als 0.",
+          "description": "Nutze pow:/power:, tou:/toughness: und loy:/loyalty: mit Vergleichen. Du kannst gegen eine Zahl oder gegeneinander vergleichen (pow>tou). pt: steht für die Summe aus Stärke und Widerstand. Ein * zählt als 0.",
           "ex1": "Stärke 5 oder mehr",
           "ex2": "Kreaturen mit mehr Stärke als Widerstand",
           "ex3": "Startloyalität 5 oder mehr"
@@ -103,8 +105,8 @@
         },
         "spells": {
           "title": "Zaubersprüche, Permanents und Effekte",
-          "description": "Karten, die als Zauberspruch gewirkt werden (is:spell), Permanents (is:permanent), historische Karten (is:historic), Kreaturen für deine Party (is:party) oder Outlaws (is:outlaw), modale Effekte (is:modal), Vanilla-Kreaturen (is:vanilla), French Vanilla (is:frenchvanilla), 2/2-'Bären' (is:bear) und Länder, die zu Kreaturen werden (is:manland).",
-          "ex1": "Spontanzauber und Hexereien",
+          "description": "Karten, die als Zauberspruch gewirkt werden, also alles außer Ländern und Extrakarten (is:spell), Permanents (is:permanent), historische Karten (is:historic), Kreaturen für deine Party (is:party) oder Outlaws (is:outlaw), modale Effekte (is:modal), Vanilla-Kreaturen (is:vanilla), French Vanilla (is:frenchvanilla), 2/2-'Bären' (is:bear) und Länder, die zu Kreaturen werden (is:manland).",
+          "ex1": "Alle Karten, die gewirkt werden",
           "ex2": "Kreaturen ohne Regeltext",
           "ex3": "2/2-Kreaturen mit Manawert 2",
           "ex4": "Karten mit modaler Auswahl",
@@ -113,7 +115,7 @@
         },
         "extra": {
           "title": "Extra- und Spaßkarten",
-          "description": "Spielmarken, Embleme, Ebenen, Schemes, Vanguards und Karten aus Memorabilia-, Promo- und Funny-Sets sind standardmäßig ausgeblendet. Suche nach ihrem Typ mit t: oder nach einem Set mit s:, um sie anzuzeigen.",
+          "description": "Spielmarken, Embleme, Ebenen, Schemes, Vanguards, Art Cards und Playtest-Karten sind standardmäßig ausgeblendet. Suche nach ihrem Typ mit t: oder nach einem Set mit s:, oder ergänze include:extras, um sie anzuzeigen. Spaßkarten, die nicht turnierlegal sind, findest du mit is:funny.",
           "ex1": "Scheme-Karten",
           "ex2": "Plane-Karten",
           "ex3": "Goblin-Spielmarken",
@@ -215,7 +217,7 @@
         },
         "logic": {
           "title": "Negation, OR und Klammern",
-          "description": "Alle Schlüsselwörter lassen sich mit einem Bindestrich negieren: -t:creature. not: entspricht -is:. Wörter ohne Schlüsselwort durchsuchen den Kartennamen, Anführungszeichen halten Phrasen zusammen. Begriffe werden standardmäßig mit UND verknüpft, mit OR dazwischen formulierst du Alternativen und mit Klammern gruppierst du.",
+          "description": "Alle Schlüsselwörter lassen sich mit einem Bindestrich negieren: -t:creature. not: entspricht -is:. Wörter ohne Schlüsselwort durchsuchen den Kartennamen, Anführungszeichen halten Phrasen zusammen. Mit einem Ausrufezeichen suchst du den genauen Namen: !\"Lightning Bolt\". Begriffe werden standardmäßig mit UND verknüpft, mit OR dazwischen formulierst du Alternativen und mit Klammern gruppierst du.",
           "ex1": "Kreaturen, die nicht rot sind",
           "ex2": "Goblins oder Elfen",
           "ex3": "Goblins oder Elfen, die nicht grün sind",

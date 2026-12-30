@@ -21,7 +21,9 @@
       "unknownSet": "No set found for the code “{value}”.",
       "invalidNumber": "“{value}” is not a valid number.",
       "invalidRarity": "“{value}” is not a rarity. Use common, uncommon, rare or mythic.",
-      "invalidMana": "“{value}” is not a valid mana cost."
+      "invalidMana": "“{value}” is not a valid mana cost.",
+      "invalidDate": "“{value}” is not a valid date. Example: 2024-01-31",
+      "invalidRegex": "“{value}” is not a valid regular expression here."
     },
     "bar_hint": "Search cards",
     "hint": "Search for a card via Scryfall Syntax",
@@ -52,7 +54,7 @@
       "sections": {
         "colors": {
           "title": "Colors and color identity",
-          "description": "Use c: or color: for the colors of a card and id: or identity: for its color identity. Use the letters w, u, b, r, g, nicknames like azorius, bant, abzan or chaos, c for colorless, m for multicolor, or a number for the amount of colors. Comparisons (>, >=, <, <=, =, !=) check against ranges of colors. Full color names like 'blue' are not supported yet.",
+          "description": "Use c: or color: for the colors of a card and id: or identity: for its color identity. Use the letters w, u, b, r, g, nicknames like azorius, bant, abzan or chaos, c for colorless, m for multicolor, or a number for the amount of colors. Comparisons (>, >=, <, <=, =, !=) check against ranges of colors. Full color names like blue work as well.",
           "ex1": "Cards that are at least red and green",
           "ex2": "Nicknames work: white-blue cards",
           "ex3": "Cards that fit into an Esper commander deck",
@@ -69,14 +71,14 @@
         },
         "text": {
           "title": "Card text",
-          "description": "Use o: or oracle: to find phrases in the rules text. Put quotes around phrases and use ~ as a placeholder for the card's name. Use kw: or keyword: for keyword abilities.",
+          "description": "Use o: or oracle: to find phrases in the rules text. Put quotes around phrases and use ~ as a placeholder for the card itself. Reminder text in parentheses is ignored, use fo: to include it. Regular expressions go between slashes: o:/^{T}: Add/. Use kw: or keyword: for keyword abilities.",
           "ex1": "Cards that contain 'draw a card'",
           "ex2": "Cards with 'when <card name> dies'",
           "ex3": "Cards with flying and lifelink"
         },
         "mana": {
           "title": "Mana costs",
-          "description": "Use m: or mana: to search mana costs. Symbols that are not split can be written without braces (G is the same as {G}), split symbols like {2/G} always need braces. With comparisons, a cost is greater if it contains the same symbols and more. Use cmc: or mv: for the mana value and produces: for mana a card can produce.",
+          "description": "Use m: or mana: to search mana costs. Symbols that are not split can be written without braces (G is the same as {G}), split symbols like {2/G} always need braces. With comparisons, a cost is greater if it contains the same symbols and more. Use cmc: or mv: for the mana value (mv:even and mv:odd work too) and produces: for mana a card can produce.",
           "ex1": "One green and one blue mana in the cost",
           "ex2": "Two generic and two white mana in the cost",
           "ex3": "Costs more than three generic, one white and one blue",
@@ -87,7 +89,7 @@
         },
         "pt": {
           "title": "Power, toughness and loyalty",
-          "description": "Use pow:/power:, tou:/toughness: and loy:/loyalty: with comparisons. You can compare against a number or against each other (pow>tou). A * counts as 0.",
+          "description": "Use pow:/power:, tou:/toughness: and loy:/loyalty: with comparisons. You can compare against a number or against each other (pow>tou). pt: is the sum of power and toughness. A * counts as 0.",
           "ex1": "Power 5 or more",
           "ex2": "Creatures with more power than toughness",
           "ex3": "Starting loyalty 5 or more"
@@ -103,8 +105,8 @@
         },
         "spells": {
           "title": "Spells, permanents and effects",
-          "description": "Cards that are cast as spells (is:spell), permanents (is:permanent), historic cards (is:historic), creatures for your party (is:party) or outlaws (is:outlaw), modal effects (is:modal), vanilla creatures (is:vanilla), French vanilla (is:frenchvanilla), 2/2 'bears' (is:bear) and lands that become creatures (is:manland).",
-          "ex1": "Instants and sorceries",
+          "description": "Cards that are cast as spells, so everything except lands and extra cards (is:spell), permanents (is:permanent), historic cards (is:historic), creatures for your party (is:party) or outlaws (is:outlaw), modal effects (is:modal), vanilla creatures (is:vanilla), French vanilla (is:frenchvanilla), 2/2 'bears' (is:bear) and lands that become creatures (is:manland).",
+          "ex1": "All cards that are cast",
           "ex2": "Creatures without rules text",
           "ex3": "2/2 creatures with mana value 2",
           "ex4": "Cards with a modal choice",
@@ -113,7 +115,7 @@
         },
         "extra": {
           "title": "Extra and funny cards",
-          "description": "Tokens, emblems, planes, schemes, vanguards and cards from memorabilia, promo and funny sets are hidden by default. Search for their type with t: or for a set with s: to show them.",
+          "description": "Tokens, emblems, planes, schemes, vanguards, art cards and playtest cards are hidden by default. Search for their type with t: or for a set with s:, or add include:extras to show them. Funny cards that aren't tournament legal can be found with is:funny.",
           "ex1": "Scheme cards",
           "ex2": "Plane cards",
           "ex3": "Goblin tokens",
@@ -215,7 +217,7 @@
         },
         "logic": {
           "title": "Negation, OR and parentheses",
-          "description": "All keywords can be negated with a hyphen: -t:creature. not: is the same as -is:. Words without a keyword search the card name, quotes keep phrases together. Terms are combined with AND by default, use OR between them for alternatives and parentheses to group.",
+          "description": "All keywords can be negated with a hyphen: -t:creature. not: is the same as -is:. Words without a keyword search the card name, quotes keep phrases together. Use an exclamation mark for the exact name: !\"Lightning Bolt\". Terms are combined with AND by default, use OR between them for alternatives and parentheses to group.",
           "ex1": "Creatures that are not red",
           "ex2": "Goblins or Elves",
           "ex3": "Goblins or Elves that are not green",

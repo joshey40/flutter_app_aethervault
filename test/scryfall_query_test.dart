@@ -143,20 +143,17 @@ void main() {
       expect(containsLangFilter(tokens), isTrue);
     });
 
-    test('detects type filters only when they are not negated', () {
-      expect(
-        containsTypeFilter(tokenizeScryfallSyntax('-type:creature')),
-        isFalse,
-      );
-      expect(
-        containsTypeFilter(tokenizeScryfallSyntax('type:creature')),
-        isTrue,
-      );
-    });
+    test('detects queries that include extra cards', () {
+      bool check(String query) => includesExtras(tokenizeScryfallSyntax(query));
 
-    test('detects set filters only when they are not negated', () {
-      expect(containsSetFilter(tokenizeScryfallSyntax('-set:abc')), isFalse);
-      expect(containsSetFilter(tokenizeScryfallSyntax('set:abc')), isTrue);
+      expect(check('include:extras'), isTrue);
+      expect(check('t:token t:goblin'), isTrue);
+      expect(check('c:r (set:abc OR t:elf)'), isTrue);
+
+      expect(check('type:creature'), isFalse);
+      expect(check('-t:token'), isFalse);
+      expect(check('-set:abc'), isFalse);
+      expect(check('-(set:abc OR t:token)'), isFalse);
     });
 
     test('collects Oracle Tag lookups', () {

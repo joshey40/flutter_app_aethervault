@@ -238,8 +238,22 @@ class ScryfallDataParser {
     return ParseChunkResult(cards, faces, parsedCount);
   }
 
+  /// Reversible cards (the same card on both sides) only have fields like the
+  /// Oracle ID and the type on their faces, so they are taken from the front.
+  static Map<String, dynamic> _withFrontFaceFields(Map<String, dynamic> card) {
+    if (card['layout'] != 'reversible_card') return card;
+    final front = _listField(card, 'card_faces').firstOrNull;
+    if (front is! Map) return card;
+    return {
+      ...card,
+      for (final key in const ['oracle_id', 'type_line', 'cmc', 'colors'])
+        key: card[key] ?? front[key],
+    };
+  }
+
   /// Map a single [card] to a [ScryfallCardsCompanion] for database insertion.
-  static ScryfallCardsCompanion _mapCard(Map<String, dynamic> card) {
+  static ScryfallCardsCompanion _mapCard(Map<String, dynamic> record) {
+    final card = _withFrontFaceFields(record);
     final imageUris = _objectField(card, 'image_uris');
     final legalities = _objectField(card, 'legalities');
     final prices = _objectField(card, 'prices');
@@ -285,7 +299,9 @@ class ScryfallDataParser {
       rarity: _stringValue(card, 'rarity'),
       rarityValue: Value(_rarityValue(_stringValue(card, 'rarity'))),
       releasedAt: _stringValue(card, 'released_at'),
-      releasedAtYear: Value(_doubleValue(card, 'released_at_year').toInt()),
+      releasedAtYear: Value(
+        DateTime.tryParse(_stringValue(card, 'released_at'))?.year ?? 0,
+      ),
 
       scryfallUri: _stringValue(card, 'scryfall_uri'),
       uri: _stringValue(card, 'uri'),
@@ -596,27 +612,36 @@ class ScryfallDataParser {
         throw FormatException('Invalid sets data format');
       }
 
+      final sets = <ScryfallSetsCompanion>[];
       for (final setData in decoded['data']) {
         if (setData is Map) {
           final setRecord = setData.cast<String, dynamic>();
-          final setCompanion = ScryfallSetsCompanion.insert(
-            scryfallId: _stringValue(setRecord, 'id'),
-            code: _stringValue(setRecord, 'code'),
-            name: _stringValue(setRecord, 'name'),
-            releasedAt: _stringValue(setRecord, 'released_at'),
-            setType: _stringValue(setRecord, 'set_type'),
-            cardCount: _doubleValue(setRecord, 'card_count').toInt(),
-            parentSetCode: Value(_stringField(setRecord, 'parent_set_code')),
-            blockCode: Value(_stringField(setRecord, 'block_code')),
-            blockName: Value(_stringField(setRecord, 'block_name')),
-            nonfoilOnly: _boolValue(setRecord, 'nonfoil_only'),
-            foilOnly: _boolValue(setRecord, 'foil_only'),
-            iconSvgUri: _stringValue(setRecord, 'icon_svg_uri'),
+          sets.add(
+            ScryfallSetsCompanion.insert(
+              scryfallId: _stringValue(setRecord, 'id'),
+              code: _stringValue(setRecord, 'code'),
+              name: _stringValue(setRecord, 'name'),
+              releasedAt: _stringValue(setRecord, 'released_at'),
+              setType: _stringValue(setRecord, 'set_type'),
+              cardCount: _doubleValue(setRecord, 'card_count').toInt(),
+              parentSetCode: Value(_stringField(setRecord, 'parent_set_code')),
+              blockCode: Value(_stringField(setRecord, 'block_code')),
+              blockName: Value(_stringField(setRecord, 'block')),
+              nonfoilOnly: _boolValue(setRecord, 'nonfoil_only'),
+              foilOnly: _boolValue(setRecord, 'foil_only'),
+              iconSvgUri: _stringValue(setRecord, 'icon_svg_uri'),
+            ),
           );
-
-          await _database.into(_database.scryfallSets).insert(setCompanion);
         }
       }
+
+      // Replace the old sets, otherwise parsing again fails on duplicates.
+      await _database.transaction(() async {
+        await _database.delete(_database.scryfallSets).go();
+        await _database.batch((batch) {
+          batch.insertAll(_database.scryfallSets, sets);
+        });
+      });
     } finally {
       client.close();
     }

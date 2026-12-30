@@ -384,8 +384,7 @@ class AppDatabase extends _$AppDatabase {
   ) async {
     final tokens = tokenizeScryfallSyntax(syntax);
     final hasLangFilter = containsLangFilter(tokens);
-    final hasTypeFilter = containsTypeFilter(tokens);
-    final hasSetFilter = containsSetFilter(tokens);
+    final hideExtras = !includesExtras(tokens);
 
     final oracleTagSlugs = collectOracleTagLookups(tokens);
     final illustrationTagSlugs = collectIllustrationTagLookups(tokens);
@@ -395,13 +394,22 @@ class AppDatabase extends _$AppDatabase {
       'illustration',
     );
 
+    final knownTypes = await _resolveKnownTypes(collectTypeLookups(tokens));
     final allSets = await select(scryfallSets).get();
 
     final t = scryfallCards;
     Expression<bool> buildFilter() {
+      // The cheap default filters come first, so that SQLite can skip most
+      // rows before it evaluates the query.
       Expression<bool> expr = const Constant(true);
+      if (!hasLangFilter) {
+        expr = expr & t.lang.equals('en');
+      }
+      if (hideExtras) {
+        expr = expr & isExtraCard(t).not();
+      }
       if (tokens.isNotEmpty) {
-        expr = tokens
+        final query = cheapFiltersFirst(tokens)
             .map(
               (tok) => compileQueryToken(
                 t,
@@ -409,31 +417,12 @@ class AppDatabase extends _$AppDatabase {
                 oracleTagIds,
                 illustrationTagIds,
                 allSets,
+                knownTypes,
                 this,
               ),
             )
             .reduce((a, b) => a & b);
-      }
-      if (!hasTypeFilter) {
-        expr =
-            expr &
-            t.layout.isNotIn([
-              'token',
-              'double_faced_token',
-              'emblem',
-              'host',
-              'art_series',
-              'planar',
-              'scheme',
-              'vanguard',
-            ]);
-        expr = expr & t.typeLine.equals('Card').not();
-      }
-      if (!hasLangFilter) {
-        expr = expr & t.lang.equals('en');
-      }
-      if (!hasSetFilter) {
-        expr = expr & t.setType.isNotIn(['memorabilia', 'promo', 'funny']);
+        expr = expr & query;
       }
       return expr;
     }
@@ -479,6 +468,20 @@ class AppDatabase extends _$AppDatabase {
     scopeCards(cards, searchScope);
     sortCards(cards, orderBy, orderDir, allSets);
     return cards;
+  }
+
+  /// Get those of the [types] that exist as whole words in a type line. The
+  /// others are incomplete (e.g. `t:gob`) and match the start of a word.
+  Future<Set<String>> _resolveKnownTypes(Set<String> types) async {
+    final result = <String>{};
+    for (final type in types) {
+      final query = selectOnly(scryfallCards)
+        ..addColumns([scryfallCards.scryfallId])
+        ..where(typeLineMatches(scryfallCards.typeLine, type, wholeWord: true))
+        ..limit(1);
+      if (await query.getSingleOrNull() != null) result.add(type);
+    }
+    return result;
   }
 
   /// Resolve tag lookups for a set of [slugs] and a specific [tagType], returning a map of slugs to their associated tag IDs.
