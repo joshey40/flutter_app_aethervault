@@ -27,6 +27,91 @@ class StringListConverter extends TypeConverter<List<String>, String> {
 // ==============================================================================
 
 /// Stores the card data imported from Scryfall.
+///
+/// The index contains every column that the search needs. SQLite then only
+/// reads the small index instead of the whole table, which is about five times
+/// faster. A search filter or result that uses another column still works, but
+/// is slow until the column is added here.
+@TableIndex(
+  name: 'scryfall_cards_search',
+  columns: {
+    #lang,
+    #releasedAt,
+    #scryfallId,
+    #oracleId,
+    #layout,
+    #name,
+    #printedName,
+    #flavorName,
+    #setCode,
+    #setType,
+    #collectorNumber,
+    #rarity,
+    #rarityValue,
+    #manaCost,
+    #typeLine,
+    #printedTypeLine,
+    #oracleText,
+    #printedText,
+    #flavorText,
+    #colorMask,
+    #colorIdentityMask,
+    #producedManaJson,
+    #producedManaMask,
+    #power,
+    #toughness,
+    #loyalty,
+    #cmc,
+    #keywordsJson,
+    #hasCardFaces,
+    #borderColor,
+    #frame,
+    #frameEffectsJson,
+    #securityStamp,
+    #highresImage,
+    #imageNormal,
+    #artist,
+    #illustrationId,
+    #watermark,
+    #fullArt,
+    #booster,
+    #promo,
+    #reprint,
+    #reserved,
+    #gameChanger,
+    #nonfoil,
+    #foil,
+    #etched,
+    #glossy,
+    #legalStandard,
+    #legalFuture,
+    #legalHistoric,
+    #legalTimeless,
+    #legalGladiator,
+    #legalPioneer,
+    #legalModern,
+    #legalLegacy,
+    #legalPauper,
+    #legalVintage,
+    #legalPenny,
+    #legalCommander,
+    #legalOathbreaker,
+    #legalStandardBrawl,
+    #legalBrawl,
+    #legalAlchemy,
+    #legalPauperCommander,
+    #legalDuel,
+    #legalOldSchool,
+    #legalPremodern,
+    #legalPredh,
+    #pricesUsd,
+    #pricesUsdFoil,
+    #pricesUsdEtched,
+    #pricesEur,
+    #pricesEurFoil,
+    #pricesTix,
+  },
+)
 class ScryfallCards extends Table {
   TextColumn get scryfallId => text()();
   TextColumn get oracleId => text().nullable()();
@@ -323,6 +408,14 @@ class AppDatabase extends _$AppDatabase {
   // =============================================================================
   // Custom queries
   // =============================================================================
+
+  /// Drops the index for the card search before many cards are inserted.
+  Future<void> dropSearchIndex() =>
+      customStatement('DROP INDEX IF EXISTS scryfall_cards_search');
+
+  /// Creates the index for the card search, see [ScryfallCards].
+  Future<void> createSearchIndex() =>
+      createMigrator().createIndex(scryfallCardsSearch);
 
   /// Get a single card by its Scryfall ID.
   Future<ScryfallCard?> getCardById(String scryfallId) async {

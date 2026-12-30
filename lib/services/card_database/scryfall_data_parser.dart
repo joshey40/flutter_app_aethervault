@@ -113,6 +113,9 @@ class ScryfallDataParser {
     );
 
     await _database.transaction(() async {
+      // Building the index once at the end is faster than updating it for
+      // every card.
+      await _database.dropSearchIndex();
       await _database.delete(_database.scryfallCardFaces).go();
       await _database.delete(_database.scryfallCards).go();
 
@@ -191,6 +194,7 @@ class ScryfallDataParser {
       }
 
       await awaitAndFlushPending();
+      await _database.createSearchIndex();
     });
 
     _progressController.add(
