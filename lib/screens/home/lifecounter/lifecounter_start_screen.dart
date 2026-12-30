@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import '../../../services/localization_service.dart';
 import '../../../services/life_counter/lifecounter_model.dart';
@@ -146,6 +146,7 @@ class _LifecounterStartScreenState extends State<LifecounterStartScreen> {
       playerCount: players,
       currentLives: List<int>.filled(players, startLife),
       commanderTax: List<int>.filled(players, 0),
+      playerColors: initialPlayerColors(players),
       seatLayout: _selectedSeatLayout,
       active: true,
     );
