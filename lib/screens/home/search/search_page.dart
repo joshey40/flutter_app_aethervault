@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_app_aethervault/services/card_database/database.dart';
+import 'package:flutter_app_aethervault/services/card_database/scryfall_query.dart';
 import '../../../services/localization_service.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,7 +30,7 @@ class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
 
   Timer? _debounce;
-  List<ScryfallCard> _results = [];
+  List<CardSearchResult> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
   String _searchScope = 'one_card';
@@ -467,7 +468,7 @@ class _SearchPageState extends State<SearchPage> {
 class _CardTile extends StatefulWidget {
   const _CardTile({required this.card, required this.database});
 
-  final ScryfallCard card;
+  final CardSearchResult card;
   final AppDatabase database;
 
   @override

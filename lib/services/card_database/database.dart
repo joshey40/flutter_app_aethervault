@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:drift/isolate.dart';
 import 'dart:convert';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
@@ -272,6 +273,9 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase._internal([QueryExecutor? executor])
     : super(executor ?? _openConnection());
 
+  /// Creates a separate database on [executor], e.g. an in-memory one in tests.
+  AppDatabase.forTesting(super.executor);
+
   static AppDatabase? _instance;
 
   factory AppDatabase() {
@@ -348,7 +352,32 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Get cards based on Scryfall syntax, search scope, and ordering preferences.
-  Future<List<ScryfallCard>> getCardsByScryfallSyntax(
+  ///
+  /// Runs in a separate isolate, since processing large results would block
+  /// the UI.
+  Future<List<CardSearchResult>> getCardsByScryfallSyntax(
+    String syntax,
+    String searchScope,
+    String orderBy,
+    String orderDir,
+  ) => _searchInBackground(this, syntax, searchScope, orderBy, orderDir);
+
+  /// Static, so the closure sent to the isolate can't capture the database.
+  static Future<List<CardSearchResult>> _searchInBackground(
+    AppDatabase database,
+    String syntax,
+    String searchScope,
+    String orderBy,
+    String orderDir,
+  ) {
+    return database.computeWithDatabase(
+      connect: AppDatabase._internal,
+      computation: (db) =>
+          db._searchCards(syntax, searchScope, orderBy, orderDir),
+    );
+  }
+
+  Future<List<CardSearchResult>> _searchCards(
     String syntax,
     String searchScope,
     String orderBy,
@@ -369,54 +398,88 @@ class AppDatabase extends _$AppDatabase {
 
     final allSets = await select(scryfallSets).get();
 
-    final query = select(scryfallCards)
-      ..where((t) {
-        Expression<bool> expr = const Constant(true);
-        if (tokens.isNotEmpty) {
-          expr = tokens
-              .map(
-                (tok) => compileQueryToken(
-                  t,
-                  tok,
-                  oracleTagIds,
-                  illustrationTagIds,
-                  allSets,
-                  this,
-                ),
-              )
-              .reduce((a, b) => a & b);
-        }
-        if (!hasTypeFilter) {
-          expr =
-              expr &
-              t.layout.isNotIn([
-                'token',
-                'double_faced_token',
-                'emblem',
-                'host',
-                'art_series',
-                'planar',
-                'scheme',
-                'vanguard',
-              ]);
-          expr = expr & t.typeLine.equals('Card').not();
-        }
-        if (!hasLangFilter) {
-          expr = expr & t.lang.equals('en');
-        }
-        if (!hasSetFilter) {
-          expr = expr & t.setType.isNotIn(['memorabilia', 'promo', 'funny']);
-        }
-        return expr;
-      });
+    final t = scryfallCards;
+    Expression<bool> buildFilter() {
+      Expression<bool> expr = const Constant(true);
+      if (tokens.isNotEmpty) {
+        expr = tokens
+            .map(
+              (tok) => compileQueryToken(
+                t,
+                tok,
+                oracleTagIds,
+                illustrationTagIds,
+                allSets,
+                this,
+              ),
+            )
+            .reduce((a, b) => a & b);
+      }
+      if (!hasTypeFilter) {
+        expr =
+            expr &
+            t.layout.isNotIn([
+              'token',
+              'double_faced_token',
+              'emblem',
+              'host',
+              'art_series',
+              'planar',
+              'scheme',
+              'vanguard',
+            ]);
+        expr = expr & t.typeLine.equals('Card').not();
+      }
+      if (!hasLangFilter) {
+        expr = expr & t.lang.equals('en');
+      }
+      if (!hasSetFilter) {
+        expr = expr & t.setType.isNotIn(['memorabilia', 'promo', 'funny']);
+      }
+      return expr;
+    }
 
-    query.orderBy([
-      (t) => OrderingTerm(expression: t.releasedAt, mode: OrderingMode.desc),
-    ]);
-    final rows = await query.get();
-    scopeCards(rows, searchScope);
-    sortCards(rows, orderBy, orderDir, allSets);
-    return rows;
+    final query = selectOnly(t)
+      ..addColumns([
+        t.scryfallId,
+        t.oracleId,
+        t.name,
+        t.releasedAt,
+        t.setCode,
+        t.rarityValue,
+        t.colorMask,
+        t.cmc,
+        t.power,
+        t.toughness,
+        t.imageNormal,
+        t.hasCardFaces,
+      ])
+      ..where(buildFilter())
+      ..orderBy([
+        OrderingTerm(expression: t.releasedAt, mode: OrderingMode.desc),
+      ]);
+
+    final cards = await query
+        .map(
+          (row) => CardSearchResult(
+            scryfallId: row.read(t.scryfallId)!,
+            oracleId: row.read(t.oracleId),
+            name: row.read(t.name)!,
+            releasedAt: row.read(t.releasedAt)!,
+            setCode: row.read(t.setCode)!,
+            rarityValue: row.read(t.rarityValue)!,
+            colorMask: row.read(t.colorMask)!,
+            cmc: row.read(t.cmc)!,
+            power: row.read(t.power),
+            toughness: row.read(t.toughness),
+            imageNormal: row.read(t.imageNormal),
+            hasCardFaces: row.read(t.hasCardFaces)!,
+          ),
+        )
+        .get();
+    scopeCards(cards, searchScope);
+    sortCards(cards, orderBy, orderDir, allSets);
+    return cards;
   }
 
   /// Resolve tag lookups for a set of [slugs] and a specific [tagType], returning a map of slugs to their associated tag IDs.

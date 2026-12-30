@@ -196,10 +196,42 @@ Set<String> collectIllustrationTagLookups(List<QueryToken> tokens) {
   return result;
 }
 
+/// The part of a card that the search results need. Loading only these columns
+/// keeps large result lists fast.
+class CardSearchResult {
+  const CardSearchResult({
+    required this.scryfallId,
+    required this.oracleId,
+    required this.name,
+    required this.releasedAt,
+    required this.setCode,
+    required this.rarityValue,
+    required this.colorMask,
+    required this.cmc,
+    required this.power,
+    required this.toughness,
+    required this.imageNormal,
+    required this.hasCardFaces,
+  });
+
+  final String scryfallId;
+  final String? oracleId;
+  final String name;
+  final String releasedAt;
+  final String setCode;
+  final int rarityValue;
+  final int colorMask;
+  final double cmc;
+  final String? power;
+  final String? toughness;
+  final String? imageNormal;
+  final bool hasCardFaces;
+}
+
 /// Applies the selected search scope to the result cards.
-void scopeCards(List<ScryfallCard> cards, String searchScope) {
+void scopeCards(List<CardSearchResult> cards, String searchScope) {
   if (searchScope == 'one_card') {
-    final seen = <String, ScryfallCard>{};
+    final seen = <String, CardSearchResult>{};
     for (final card in cards) {
       if (card.oracleId == null) continue;
       final key = card.oracleId!;
@@ -213,37 +245,37 @@ void scopeCards(List<ScryfallCard> cards, String searchScope) {
 
 /// Sorts cards according to the requested Scryfall sort order.
 void sortCards(
-  List<ScryfallCard> cards,
+  List<CardSearchResult> cards,
   String orderBy,
   String orderDir,
   List<ScryfallSet> allSets,
 ) {
-  int cmp(ScryfallCard a, ScryfallCard b) {
-    final powerA = double.tryParse(a.power ?? '') ?? 0.0;
-    final powerB = double.tryParse(b.power ?? '') ?? 0.0;
-    final toughA = double.tryParse(a.toughness ?? '') ?? 0.0;
-    final toughB = double.tryParse(b.toughness ?? '') ?? 0.0;
-    final setReleaseA = allSets
-        .firstWhere((s) => s.code == a.setCode)
-        .releasedAt;
-    final setReleaseB = allSets
-        .firstWhere((s) => s.code == b.setCode)
-        .releasedAt;
-    final result = switch (orderBy) {
-      'name' => a.name.compareTo(b.name),
-      'released_at' => a.releasedAt.compareTo(b.releasedAt),
-      'set' => setReleaseA.compareTo(setReleaseB),
-      'rarity' => a.rarityValue.compareTo(b.rarityValue),
-      'color' => a.colorMask.compareTo(b.colorMask),
-      'cmc' => a.cmc.compareTo(b.cmc),
-      'power' => powerA.compareTo(powerB),
-      'toughness' => toughA.compareTo(toughB),
-      _ => a.name.compareTo(b.name),
-    };
-    return orderDir == 'desc' ? -result : result;
-  }
+  final setReleases = {
+    if (orderBy == 'set')
+      for (final set in allSets) set.code: set.releasedAt,
+  };
 
-  cards.sort(cmp);
+  Comparable<Object> sortKey(CardSearchResult card) =>
+      switch (orderBy) {
+            'released_at' => card.releasedAt,
+            'set' => setReleases[card.setCode] ?? '',
+            'rarity' => card.rarityValue,
+            'color' => card.colorMask,
+            'cmc' => card.cmc,
+            'power' => double.tryParse(card.power ?? '') ?? 0.0,
+            'toughness' => double.tryParse(card.toughness ?? '') ?? 0.0,
+            _ => card.name,
+          }
+          as Comparable<Object>;
+
+  // Compute every key only once instead of once per comparison.
+  final keyed = [for (final card in cards) (key: sortKey(card), card: card)];
+  final direction = orderDir == 'desc' ? -1 : 1;
+  keyed.sort((a, b) => direction * a.key.compareTo(b.key));
+
+  for (var i = 0; i < keyed.length; i++) {
+    cards[i] = keyed[i].card;
+  }
 }
 
 /// Negates [expr] and treats SQL NULL as false, so rows with NULL columns
