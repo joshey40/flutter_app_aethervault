@@ -36,6 +36,10 @@ class _SearchPageState extends State<SearchPage> {
   String _orderBy = 'name';
   String _orderDir = 'asc';
 
+  /// The query that is currently in the URL, as far as this page knows.
+  /// Used to tell our own URL updates apart from external navigation.
+  String _urlQuery = '';
+
   /// Handle changes in the search input field with a debounce.
   void _onSearchChanged(String value) {
     _debounce?.cancel();
@@ -43,6 +47,7 @@ class _SearchPageState extends State<SearchPage> {
     final query = value.trim();
 
     if (query.isEmpty) {
+      _urlQuery = '';
       context.replace('/search');
 
       setState(() {
@@ -59,6 +64,7 @@ class _SearchPageState extends State<SearchPage> {
           GoRouterState.of(context).uri.queryParameters['q'] ?? '';
 
       if (currentQuery != query) {
+        _urlQuery = query;
         context.replace('/search?q=${Uri.encodeQueryComponent(query)}');
       }
 
@@ -109,6 +115,7 @@ class _SearchPageState extends State<SearchPage> {
     final order = widget.initialOrder ?? 'asc';
 
     _controller.text = query;
+    _urlQuery = query;
     _searchScope = scope;
     _orderBy = sort;
     _orderDir = order;
@@ -131,6 +138,13 @@ class _SearchPageState extends State<SearchPage> {
 
     final query = widget.initialQuery ?? '';
 
+    // Our own URL update: the text field may already be ahead of the URL, so
+    // it must not be reset (this would swallow the latest input).
+    if (query == _urlQuery) {
+      return;
+    }
+
+    _urlQuery = query;
     _debounce?.cancel();
 
     if (_controller.text == query) {
