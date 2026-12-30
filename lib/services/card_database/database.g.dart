@@ -9322,6 +9322,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ScryfallCardFacesTable(this);
   late final $ScryfallTagsTable scryfallTags = $ScryfallTagsTable(this);
   late final $ScryfallSetsTable scryfallSets = $ScryfallSetsTable(this);
+  late final Index scryfallCardsSearch = Index(
+    'scryfall_cards_search',
+    'CREATE INDEX scryfall_cards_search ON scryfall_cards (lang, released_at, scryfall_id, oracle_id, layout, name, printed_name, flavor_name, set_code, set_type, collector_number, rarity, rarity_value, mana_cost, type_line, printed_type_line, oracle_text, printed_text, flavor_text, color_mask, color_identity_mask, produced_mana_json, produced_mana_mask, power, toughness, loyalty, cmc, keywords_json, has_card_faces, border_color, frame, frame_effects_json, security_stamp, highres_image, image_normal, artist, illustration_id, watermark, full_art, booster, promo, reprint, reserved, game_changer, nonfoil, foil, etched, glossy, legal_standard, legal_future, legal_historic, legal_timeless, legal_gladiator, legal_pioneer, legal_modern, legal_legacy, legal_pauper, legal_vintage, legal_penny, legal_commander, legal_oathbreaker, legal_standard_brawl, legal_brawl, legal_alchemy, legal_pauper_commander, legal_duel, legal_old_school, legal_premodern, legal_predh, prices_usd, prices_usd_foil, prices_usd_etched, prices_eur, prices_eur_foil, prices_tix)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9331,6 +9335,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scryfallCardFaces,
     scryfallTags,
     scryfallSets,
+    scryfallCardsSearch,
   ];
 }
 
@@ -11868,7 +11873,7 @@ class $$ScryfallCardsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ScryfallCardsTable, ScryfallCard>(table),
                   $$ScryfallCardsTableReferences(db, table, e),
                 ),
               )
@@ -12739,7 +12744,7 @@ class $$ScryfallCardFacesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ScryfallCardFacesTable, ScryfallCardFace>(table),
                   $$ScryfallCardFacesTableReferences(db, table, e),
                 ),
               )
@@ -13077,7 +13082,16 @@ class $$ScryfallTagsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ScryfallTagsTable, ScryfallTag>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ScryfallTagsTable,
+                    ScryfallTag
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -13420,7 +13434,16 @@ class $$ScryfallSetsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ScryfallSetsTable, ScryfallSet>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ScryfallSetsTable,
+                    ScryfallSet
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
