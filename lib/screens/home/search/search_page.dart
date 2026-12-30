@@ -40,6 +40,9 @@ class _SearchPageState extends State<SearchPage> {
   /// Used to tell our own URL updates apart from external navigation.
   String _urlQuery = '';
 
+  /// Number of the latest search. Results of older searches are discarded.
+  int _searchId = 0;
+
   /// Handle changes in the search input field with a debounce.
   void _onSearchChanged(String value) {
     _debounce?.cancel();
@@ -50,6 +53,7 @@ class _SearchPageState extends State<SearchPage> {
       _urlQuery = '';
       context.replace('/search');
 
+      _searchId++;
       setState(() {
         _results = [];
         _isLoading = false;
@@ -75,6 +79,8 @@ class _SearchPageState extends State<SearchPage> {
   /// Execute the search query against the database and update the UI
   /// with results or errors.
   Future<void> _runSearch(String query) async {
+    final searchId = ++_searchId;
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -88,14 +94,14 @@ class _SearchPageState extends State<SearchPage> {
         _orderDir,
       );
 
-      if (!mounted) return;
+      if (!mounted || searchId != _searchId) return;
 
       setState(() {
         _results = results;
         _isLoading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || searchId != _searchId) return;
 
       setState(() {
         _errorMessage =
@@ -157,6 +163,7 @@ class _SearchPageState extends State<SearchPage> {
     );
 
     if (query.isEmpty) {
+      _searchId++;
       setState(() {
         _results = [];
         _isLoading = false;
