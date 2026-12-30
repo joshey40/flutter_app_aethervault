@@ -33,6 +33,9 @@ class _SearchPageState extends State<SearchPage> {
   List<CardSearchResult> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
+
+  /// Whether the query is unfinished, e.g. a missing closing parenthesis.
+  bool _isIncomplete = false;
   String _searchScope = 'one_card';
   String _orderBy = 'name';
   String _orderDir = 'asc';
@@ -59,6 +62,7 @@ class _SearchPageState extends State<SearchPage> {
         _results = [];
         _isLoading = false;
         _errorMessage = null;
+        _isIncomplete = false;
       });
 
       return;
@@ -85,6 +89,7 @@ class _SearchPageState extends State<SearchPage> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _isIncomplete = false;
     });
 
     try {
@@ -101,12 +106,22 @@ class _SearchPageState extends State<SearchPage> {
         _results = results;
         _isLoading = false;
       });
-    } catch (e) {
+    } on ScryfallQueryException catch (e) {
       if (!mounted || searchId != _searchId) return;
 
       setState(() {
-        _errorMessage =
-            '${appLocalizations.translate('search.search_error')}: $e';
+        _isIncomplete = e.error == ScryfallQueryError.incomplete;
+        _errorMessage = appLocalizations
+            .translate('search.errors.${e.error.name}')
+            .replaceAll('{value}', e.value);
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Search failed: $e');
+      if (!mounted || searchId != _searchId) return;
+
+      setState(() {
+        _errorMessage = appLocalizations.translate('search.search_error');
         _isLoading = false;
       });
     }
@@ -169,6 +184,7 @@ class _SearchPageState extends State<SearchPage> {
         _results = [];
         _isLoading = false;
         _errorMessage = null;
+        _isIncomplete = false;
       });
 
       return;
@@ -429,7 +445,11 @@ class _SearchPageState extends State<SearchPage> {
             padding: const EdgeInsets.all(16.0),
             child: Text(
               _errorMessage!,
-              style: TextStyle(color: colorScheme.error),
+              style: TextStyle(
+                color: _isIncomplete
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.error,
+              ),
             ),
           ),
         Expanded(
@@ -438,7 +458,7 @@ class _SearchPageState extends State<SearchPage> {
                   child: Text(
                     _controller.text.isEmpty
                         ? appLocalizations.translate('search.hint')
-                        : (_isLoading
+                        : (_isLoading || _errorMessage != null
                               ? ''
                               : appLocalizations.translate(
                                   'search.no_results',

@@ -1,6 +1,34 @@
 import 'package:drift/drift.dart';
 import 'database.dart';
 
+/// Reasons why a query can't be executed. The names are also the l10n keys
+/// under `search.errors`.
+enum ScryfallQueryError {
+  /// The query is not finished yet, e.g. a missing closing parenthesis.
+  incomplete,
+  unexpectedToken,
+  unknownFilter,
+  unknownFormat,
+  unknownIsValue,
+  unknownSet,
+  invalidNumber,
+  invalidRarity,
+  invalidMana,
+}
+
+/// Thrown when a query can't be parsed or compiled.
+class ScryfallQueryException extends FormatException {
+  const ScryfallQueryException(this.error, [this.value = '']) : super(value);
+
+  final ScryfallQueryError error;
+
+  /// The part of the query that caused the error.
+  final String value;
+
+  @override
+  String toString() => 'ScryfallQueryException: ${error.name} "$value"';
+}
+
 /// Supported comparison operators for Scryfall filters.
 enum FilterOp { eq, ne, gt, gte, lt, lte, contains }
 
@@ -103,6 +131,9 @@ List<String> _splitTokens(String input) {
 List<QueryToken> tokenizeScryfallSyntax(String input) {
   final trimmed = input.trim();
   if (trimmed.isEmpty) return [];
+  if ('"'.allMatches(trimmed).length.isOdd) {
+    throw const ScryfallQueryException(ScryfallQueryError.incomplete);
+  }
   final tokens = _splitTokens(trimmed);
   final root = _TokenParser(tokens).parse();
   if (root is ListToken && !root.isOR && !root.isNegated) return root.tokens;
@@ -299,7 +330,10 @@ class _TokenParser {
   QueryToken parse() {
     final result = _parseOr();
     if (pos != tokens.length) {
-      throw FormatException('Unerwartetes Token "${tokens[pos]}"');
+      throw ScryfallQueryException(
+        ScryfallQueryError.unexpectedToken,
+        tokens[pos],
+      );
     }
     return result;
   }
@@ -324,7 +358,15 @@ class _TokenParser {
         tokens[pos] != ')') {
       terms.add(_parseTerm());
     }
-    if (terms.isEmpty) throw const FormatException('Ausdruck erwartet');
+    if (terms.isEmpty) {
+      if (pos >= tokens.length) {
+        throw const ScryfallQueryException(ScryfallQueryError.incomplete);
+      }
+      throw ScryfallQueryException(
+        ScryfallQueryError.unexpectedToken,
+        tokens[pos],
+      );
+    }
     return terms.length == 1
         ? terms.first
         : ListToken(isOR: false, tokens: terms);
@@ -338,7 +380,7 @@ class _TokenParser {
       pos++;
       final inner = _parseOr();
       if (pos >= tokens.length || tokens[pos] != ')') {
-        throw const FormatException('Schließende Klammer fehlt');
+        throw const ScryfallQueryException(ScryfallQueryError.incomplete);
       }
       pos++;
       return _negate(inner, tok == '-(');
@@ -479,7 +521,7 @@ GeneratedColumn<String> _legalityColumn($ScryfallCardsTable t, String format) {
     'oldschool' => t.legalOldSchool,
     'premodern' => t.legalPremodern,
     'predh' => t.legalPredh,
-    _ => throw FormatException('Unbekanntes Format: $format'),
+    _ => throw ScryfallQueryException(ScryfallQueryError.unknownFormat, format),
   };
 }
 
@@ -490,7 +532,9 @@ Expression<bool> _numericExpression(
   String rawValue,
 ) {
   final n = double.tryParse(rawValue);
-  if (n == null) throw FormatException('Ungültiger Zahlenwert: $rawValue');
+  if (n == null) {
+    throw ScryfallQueryException(ScryfallQueryError.invalidNumber, rawValue);
+  }
   return switch (op) {
     FilterOp.contains => col.equals(n),
     FilterOp.eq => col.equals(n),
@@ -510,7 +554,9 @@ Expression<bool> _numericStringExpression(
 ) {
   // Convert * to 0, since Scryfall treats * as 0 for comparison purposes
   final n = rawValue == '*' ? 0.0 : double.tryParse(rawValue);
-  if (n == null) throw FormatException('Ungültiger Zahlenwert: $rawValue');
+  if (n == null) {
+    throw ScryfallQueryException(ScryfallQueryError.invalidNumber, rawValue);
+  }
   final expr = switch (op) {
     FilterOp.contains => col.cast<double>().equals(n),
     FilterOp.eq => col.cast<double>().equals(n),
@@ -533,7 +579,7 @@ Expression<bool> _rarityCompareExpression(
   final rarityOrder = ['common', 'uncommon', 'rare', 'mythic'];
   final index = rarityOrder.indexOf(v) + 1;
   if (index < 1 || index > 4) {
-    throw FormatException('Ungültige Seltenheit: $rawValue');
+    throw ScryfallQueryException(ScryfallQueryError.invalidRarity, rawValue);
   }
   return _numericExpression(col.cast<double>(), op, index.toString());
 }
@@ -711,7 +757,7 @@ List<String> _parseManaSymbols(String value) {
       flushDigits();
       symbols.add('{$c}');
     } else {
-      throw FormatException('Ungültiges Manakosten-Symbol: $value');
+      throw ScryfallQueryException(ScryfallQueryError.invalidMana, value);
     }
   }
   flushDigits();
@@ -1119,7 +1165,7 @@ Expression<bool> _isExpression(
       return t.setType.equals('masterpiece');
     // Default
     default:
-      throw FormatException('Unbekanntes is: $value');
+      throw ScryfallQueryException(ScryfallQueryError.unknownIsValue, value);
   }
 }
 
@@ -1154,7 +1200,8 @@ Expression<bool> _blockAndGroupExpression(
     greatestAncestorSetCode(String code) {
       final set = allSets.firstWhere(
         (s) => s.code.toLowerCase() == code.toLowerCase(),
-        orElse: () => throw FormatException('Unbekannter Set-Code: $code'),
+        orElse: () =>
+            throw ScryfallQueryException(ScryfallQueryError.unknownSet, code),
       );
       if (set.parentSetCode == null) return set.code.toLowerCase();
       return greatestAncestorSetCode(set.parentSetCode!);
@@ -1163,14 +1210,16 @@ Expression<bool> _blockAndGroupExpression(
     // Get all sets that have the same greatest ancestor set code
     final ancestorCode = greatestAncestorSetCode(code);
     if (ancestorCode == null) {
-      throw FormatException('Unbekannter Set-Code: $code');
+      throw ScryfallQueryException(ScryfallQueryError.unknownSet, code);
     }
     sets = allSets
         .where((s) => greatestAncestorSetCode(s.code) == ancestorCode)
         .map((s) => s.code.toLowerCase())
         .toList();
   }
-  if (sets.isEmpty) throw FormatException('Unbekannter Set-Code: $code');
+  if (sets.isEmpty) {
+    throw ScryfallQueryException(ScryfallQueryError.unknownSet, code);
+  }
   return t.setCode.isIn(sets);
 }
 
@@ -1462,12 +1511,11 @@ Expression<bool> _compileFilter(
     // Is and Not
     case 'is':
       return _isExpression(t, f.value, oracleTagIds, db);
-    // _compileFilter
     case 'not':
       return _sqlNot(_isExpression(t, f.value, oracleTagIds, db));
 
     default:
-      return throw FormatException('Unbekannter key: $t.key');
+      throw ScryfallQueryException(ScryfallQueryError.unknownFilter, f.key);
   }
 }
 

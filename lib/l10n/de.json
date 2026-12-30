@@ -11,7 +11,18 @@
     "settings": "Einstellungen"
   },
   "search": {
-    "search_error": "Suchfehler: ",
+    "search_error": "Bei der Suche ist ein Fehler aufgetreten.",
+    "errors": {
+      "incomplete": "Die Suche ist noch unvollständig …",
+      "unexpectedToken": "„{value}“ steht hier an der falschen Stelle.",
+      "unknownFilter": "Den Filter „{value}“ gibt es nicht.",
+      "unknownFormat": "Das Format „{value}“ gibt es nicht.",
+      "unknownIsValue": "„is:{value}“ wird nicht unterstützt.",
+      "unknownSet": "Kein Set zum Code „{value}“ gefunden.",
+      "invalidNumber": "„{value}“ ist keine gültige Zahl.",
+      "invalidRarity": "„{value}“ ist keine Seltenheit. Möglich sind common, uncommon, rare und mythic.",
+      "invalidMana": "„{value}“ sind keine gültigen Manakosten."
+    },
     "bar_hint": "Suche nach Karten",
     "hint": "Suche nach einer Karte über Scryfall Syntax",
     "flip_card": "Karte umdrehen",
